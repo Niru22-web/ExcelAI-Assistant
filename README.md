@@ -4,6 +4,16 @@ An offline Excel add-in (VSTO, C#, .NET Framework 4.8, WPF) that behaves like a 
 it profiles the selected dataset, flags data-quality problems, recommends and builds native PivotTables and
 PivotCharts, and writes, explains and checks Excel formulas. No workbook data leaves the computer.
 
+## Download
+
+**[Download for Windows (ZIP, 3.7 MB)](https://github.com/Niru22-web/ExcelAI-Assistant/releases/latest/download/ExcelAI-Assistant-Windows.zip)**
+- all versions are under [Releases](https://github.com/Niru22-web/ExcelAI-Assistant/releases).
+
+Needs Windows 10/11 and desktop Excel 2013 or later; no administrator rights or internet. Unzip, close Excel, run
+the `.msi`, open Excel and use the new **Excel AI** tab (**Excel AI > SOP** explains every tool). The installer is
+self-signed, so Windows may show "Windows protected your PC": click **More info > Run anyway**.
+Details: [docs/INSTALL.md](docs/INSTALL.md) - how to use each tool: [docs/SOP.md](docs/SOP.md).
+
 ## Status
 
 | Phase | Scope | Status |
