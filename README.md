@@ -183,3 +183,8 @@ The row limit (default: full sheet on 64-bit Excel, 300,000 rows on 32-bit) is a
   lists, filters, top/bottom N, grouping ("center-wise"), duplicates and lookups, with conditions on categories,
   numbers ("above 5000", "1.5 lakh") and dates ("in March 2025", "between ... and ..."). Phase 8 adds a local model.
 * Manifests are signed with a self-signed development certificate; production builds need a real code-signing certificate.
+
+## License
+
+[MIT](LICENSE) - free to use, change and share, including commercially, with the copyright notice kept.
+Copyright (c) 2026 Niranjan Mulam. Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

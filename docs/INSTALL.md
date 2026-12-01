@@ -1,4 +1,4 @@
-# Excel AI Assistant – Installation
+﻿# Excel AI Assistant – Installation
 
 ## Requirements
 
@@ -85,4 +85,4 @@ builds Release, runs the unit tests, signs the ExcelAI assemblies and `ExcelAI.S
 manifests (signing changes the file hashes), writes the signing key into the installer's trust entry, builds the
 MSI with WiX 5 and signs it. Output: `artifacts\ExcelAI-Assistant-<version>.msi` and its SHA-256 file.
 Without `-CertificateThumbprint` it uses a self-signed development certificate, which is only suitable for testing.
-Replace the license text in `installer\License.rtf` before distributing.
+The installer shows `installer\License.rtf` (MIT licence and third-party notices); keep it in step with `LICENSE`.
