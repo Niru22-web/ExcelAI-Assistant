@@ -24,7 +24,7 @@
            Language="1033">
     <SummaryInformation Description="Offline data-analysis assistant for Microsoft Excel" Manufacturer="ExcelAI" />
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Property Id="ARPCOMMENTS" Value="Offline data-analysis assistant for Microsoft Excel. All processing runs on this computer." />
