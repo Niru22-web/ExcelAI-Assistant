@@ -1,0 +1,64 @@
+<UserControl x:Class="ExcelAI.UI.Views.PdfImportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="PDF import" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Takes the table out of a PDF - a bank statement, invoice lines, a ledger - into a new sheet, with dates as dates and amounts as numbers. It is read on this computer. The PDF must contain text: scanned images cannot be read." />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource Button.Secondary}" Command="{Binding BrowseCommand}" Margin="6,0,0,0" />
+                    <TextBox Text="{Binding FilePath, UpdateSourceTrigger=LostFocus}" ToolTip="The PDF file" />
+                </DockPanel>
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock Text="Pages" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Width="50" />
+                    <TextBox Text="{Binding Pages, UpdateSourceTrigger=PropertyChanged}" ToolTip="e.g. 1-3, 5 (empty = all pages)" />
+                </DockPanel>
+                <CheckBox IsChecked="{Binding DateRowsOnly}" Margin="0,6,0,0">
+                    <TextBlock Text="Rows start with a date (statements): lines without a date are joined to the row above or left out" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <CheckBox IsChecked="{Binding JoinWrapped}" Margin="0,2,0,0">
+                    <TextBlock Text="Join text that wraps onto the next line (long narration or item names)" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <Button Content="Read the PDF" Style="{StaticResource Button.Primary}" Command="{Binding PreviewCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Preview" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding HeaderText}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                <ItemsControl ItemsSource="{Binding SampleRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,3">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" FontSize="11" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="The first 25 rows are shown." Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,4,0,0" />
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Import to a new sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding ImportCommand}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

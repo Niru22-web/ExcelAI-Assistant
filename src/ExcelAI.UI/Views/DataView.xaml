@@ -1,0 +1,76 @@
+﻿<UserControl x:Class="ExcelAI.UI.Views.DataView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+    </UserControl.Resources>
+    <StackPanel>
+        <!-- Not analyzed yet -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding Shell.HasProfile, Converter={StaticResource InverseBoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="No dataset analyzed yet" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,10"
+                           Text="Click a cell inside a table of data with a header row, then analyze. Large ranges are read in blocks and can be cancelled." />
+                <Button Content="Analyze current selection" Style="{StaticResource Button.Primary}" Command="{Binding AnalyzeCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Visibility="{Binding Shell.HasProfile, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Dataset profile" Style="{StaticResource Text.H2}" />
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Muted}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Analyze selection" Style="{StaticResource Button.Primary}" Command="{Binding AnalyzeCommand}" Margin="0,0,8,0" />
+                        <Button Content="Re-analyze" Style="{StaticResource Button.Secondary}" Command="{Binding ReanalyzeCommand}" ToolTip="Read the range from Excel again, ignoring the cached analysis" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="RECOMMENDED ACTIONS" Style="{StaticResource Text.Section}" />
+            <WrapPanel Margin="0,0,0,8">
+                <RadioButton Content="All" Style="{StaticResource Segment}" GroupName="recFilter" Command="{Binding SetFilterCommand}" CommandParameter="All"
+                             IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource Equals}, ConverterParameter=All}" />
+                <RadioButton Content="PivotTables" Style="{StaticResource Segment}" GroupName="recFilter" Command="{Binding SetFilterCommand}" CommandParameter="PivotTable"
+                             IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource Equals}, ConverterParameter=PivotTable}" />
+                <RadioButton Content="Charts" Style="{StaticResource Segment}" GroupName="recFilter" Command="{Binding SetFilterCommand}" CommandParameter="Chart"
+                             IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource Equals}, ConverterParameter=Chart}" />
+                <RadioButton Content="Formulas" Style="{StaticResource Segment}" GroupName="recFilter" Command="{Binding SetFilterCommand}" CommandParameter="Formula"
+                             IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource Equals}, ConverterParameter=Formula}" />
+                <RadioButton Content="Reports" Style="{StaticResource Segment}" GroupName="recFilter" Command="{Binding SetFilterCommand}" CommandParameter="Report"
+                             IsChecked="{Binding Filter, Mode=TwoWay, Converter={StaticResource Equals}, ConverterParameter=Report}" />
+            </WrapPanel>
+            <TextBlock Text="No recommendations of this type for this dataset." Style="{StaticResource Text.Muted}" Margin="2,0,0,8"
+                       Visibility="{Binding Recommendations.Count, Converter={StaticResource EmptyToVisible}}" />
+            <ItemsControl ItemsSource="{Binding Recommendations}" ItemTemplate="{StaticResource RecommendationCard}" />
+
+            <TextBlock Text="INSIGHTS" Style="{StaticResource Text.Section}" />
+            <ItemsControl ItemsSource="{Binding Insights}" ItemTemplate="{StaticResource InsightCard}" />
+
+            <TextBlock Text="COLUMNS" Style="{StaticResource Text.Section}" />
+            <ItemsControl ItemsSource="{Binding Columns}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="10,8" Margin="0,0,0,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Border Style="{StaticResource Chip}" Background="{StaticResource Brush.AccentLight}" DockPanel.Dock="Right">
+                                        <TextBlock Text="{Binding Role}" Style="{StaticResource Text.Muted}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.AccentDark}" />
+                                    </Border>
+                                    <TextBlock Style="{StaticResource Text.Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                        <Run Text="{Binding Letter, Mode=OneWay}" Foreground="{StaticResource Brush.TextMuted}" /><Run Text="  " /><Run Text="{Binding Name, Mode=OneWay}" />
+                                    </TextBlock>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,3,0,0">
+                                    <Run Text="{Binding TypeText, Mode=OneWay}" /><Run Text="  |  " /><Run Text="{Binding Fill, Mode=OneWay}" /><Run Text="  |  " /><Run Text="{Binding Distinct, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Text="{Binding Stats}" Style="{StaticResource Text.Muted}" Margin="0,2,0,0" Visibility="{Binding Stats, Converter={StaticResource EmptyToCollapsed}}" />
+                                <TextBlock Text="{Binding Reason}" Style="{StaticResource Text.Muted}" FontStyle="Italic" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

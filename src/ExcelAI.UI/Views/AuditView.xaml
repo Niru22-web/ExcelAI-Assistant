@@ -1,0 +1,56 @@
+﻿<UserControl x:Class="ExcelAI.UI.Views.AuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Audit trail" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Records who changed which cell, when, and from what to what (values and formulas). The log is kept in a hidden sheet inside the workbook, so the history travels with the file. It is written when you save, so Undo keeps working." />
+                <Border Background="{StaticResource Bg.Info}" CornerRadius="6" Padding="8,6">
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Info}" TextWrapping="Wrap" />
+                </Border>
+                <WrapPanel Margin="0,10,0,0">
+                    <Button Content="Start tracking" Style="{StaticResource Button.Primary}" Command="{Binding StartCommand}" Margin="0,0,8,6" />
+                    <Button Content="Stop tracking" Style="{StaticResource Button.Secondary}" Command="{Binding StopCommand}" Margin="0,0,8,6" />
+                    <Button Content="Refresh" Style="{StaticResource Button.Secondary}" Command="{Binding RefreshCommand}" Margin="0,0,8,6" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Changes (newest first)" Style="{StaticResource Text.H2}" />
+                <DockPanel Margin="0,0,0,6">
+                    <TextBlock Text="Find" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type a user, sheet, cell or value to find changes" />
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="420"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="When" Binding="{Binding Time}" Width="Auto" />
+                        <DataGridTextColumn Header="Who" Binding="{Binding User}" Width="Auto" />
+                        <DataGridTextColumn Header="Cell" Binding="{Binding Where}" Width="Auto" />
+                        <DataGridTextColumn Header="Old" Binding="{Binding Old}" Width="*" />
+                        <DataGridTextColumn Header="New" Binding="{Binding New}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="No changes recorded yet." Style="{StaticResource Text.Muted}" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVis}}" />
+                <WrapPanel Margin="0,10,0,0">
+                    <Button Content="Create audit report sheet" Style="{StaticResource Button.Primary}" Command="{Binding ReportCommand}" Margin="0,0,8,6" />
+                    <Button Content="Clear the log" Style="{StaticResource Button.Secondary}" Command="{Binding ClearCommand}" Margin="0,0,8,6" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

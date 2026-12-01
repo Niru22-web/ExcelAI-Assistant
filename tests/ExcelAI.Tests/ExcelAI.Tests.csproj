@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- PdfPig (System.Memory) and the test SDK use different System.Runtime.CompilerServices.Unsafe versions. -->
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ExcelAI.Core\ExcelAI.Core.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Analysis\ExcelAI.Analysis.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Formulas\ExcelAI.Formulas.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Pivot\ExcelAI.Pivot.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Storage\ExcelAI.Storage.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Reports\ExcelAI.Reports.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Dashboard\ExcelAI.Dashboard.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Cleaning\ExcelAI.Cleaning.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.LocalAI\ExcelAI.LocalAI.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.UI\ExcelAI.UI.csproj" />
+  </ItemGroup>
+</Project>
+
+
+

@@ -1,0 +1,6 @@
+<Project>
+  <!-- Lets SDK-style net48 projects build with the plain .NET SDK, without a machine-wide targeting pack. -->
+  <ItemGroup Condition="'$(UsingMicrosoftNETSdk)' == 'true'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>ExcelAI.Cleaning</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ExcelAI.Core\ExcelAI.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Reads the text and positions of text-based PDFs (PDF import); Apache-2.0, pure .NET, offline. -->
+    <PackageReference Include="PdfPig" Version="0.1.9" />
+  </ItemGroup>
+</Project>

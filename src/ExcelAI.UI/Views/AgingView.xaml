@@ -1,0 +1,203 @@
+<UserControl x:Class="ExcelAI.UI.Views.AgingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+            <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Aging analysis" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Finds how many days each record is overdue or outstanding and groups them into buckets (Not due, 0-30, 31-60, 61-90 ... days) with totals per bucket and per customer, party or center. Use it for receivables, payables, pending bills or open tickets. The sheet is only read; the result goes to a new sheet." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="6" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Sheet" Style="{StaticResource Label}" />
+                    <DockPanel Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                        <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding Sheet}" />
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" Text="Date column" Style="{StaticResource Label}" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding DateColumn}" ToolTip="The due date, or the invoice / bill / transaction date" />
+                </Grid>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+
+                <StackPanel Visibility="{Binding HasTable, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="The date column holds" Style="{StaticResource Group}" />
+                    <StackPanel>
+                        <RadioButton IsChecked="{Binding IsDueDate}" Margin="0,2">
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="The due date" FontWeight="SemiBold" /><Run Text=" - days overdue = as-of date minus this date" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                        </RadioButton>
+                        <RadioButton IsChecked="{Binding IsDocumentDate}" Margin="0,2">
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="The invoice / bill / transaction date" FontWeight="SemiBold" /><Run Text=" - plus a credit period" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                        </RadioButton>
+                    </StackPanel>
+                    <DockPanel Margin="22,4,0,0" Visibility="{Binding IsDocumentDate, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Credit period (days)" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding CreditDays, UpdateSourceTrigger=PropertyChanged}" Width="60" HorizontalAlignment="Left"
+                                 ToolTip="Due date = this date + the credit period. Use 0 to age from the date itself (days outstanding)." />
+                    </DockPanel>
+
+                    <TextBlock Text="Totals and grouping (optional)" Style="{StaticResource Group}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="92" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Amount" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding OptionalColumns}" SelectedItem="{Binding AmountColumn}" ToolTip="Balance or amount totalled in each bucket" />
+                        <TextBlock Grid.Row="2" Text="Group by" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding OptionalColumns}" SelectedItem="{Binding GroupColumn}" ToolTip="Customer, party, vendor, center... one line per value in the aging table" />
+                        <TextBlock Grid.Row="4" Text="Status" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding OptionalColumns}" SelectedItem="{Binding StatusColumn}" ToolTip="Tick which statuses are still open; Paid, Closed and similar are unticked" />
+                    </Grid>
+                    <CheckBox Content="Leave out rows whose amount is 0 or blank (e.g. fully paid)" IsChecked="{Binding SkipZero}" Margin="0,6,0,0"
+                              Visibility="{Binding HasAmount, Converter={StaticResource BoolToVis}}" />
+
+                    <StackPanel Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Tick all" Style="{StaticResource Button.Link}" Command="{Binding SelectAllStatusesCommand}" Margin="10,0,0,0" />
+                            <Button DockPanel.Dock="Right" Content="Only open ones" Style="{StaticResource Button.Link}" Command="{Binding OpenStatusesCommand}" Margin="10,0,0,0" />
+                            <TextBlock Text="Statuses to age" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,4,0,0">
+                            <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Statuses}" Margin="6,2">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,1">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Text.Muted}" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                <CheckBox IsChecked="{Binding IsSelected}">
+                                                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Base}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                                                </CheckBox>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <TextBlock Text="Buckets" Style="{StaticResource Group}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="92" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="As of" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                        <DockPanel Grid.Column="1">
+                            <Button DockPanel.Dock="Right" Content="Today" Style="{StaticResource Button.Link}" Command="{Binding TodayCommand}" Margin="8,0,0,0" />
+                            <TextBox Text="{Binding AsOf, UpdateSourceTrigger=PropertyChanged}" ToolTip="Age the records on this date, e.g. 31-Oct-2026 for a month-end aging" />
+                        </DockPanel>
+                        <TextBlock Grid.Row="2" Text="Bucket limits" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Buckets, UpdateSourceTrigger=PropertyChanged}" ToolTip="Days at which each bucket ends, e.g. 30, 60, 90, 180 or 15, 30, 45, 60, 90" />
+                    </Grid>
+                    <CheckBox Content="Only rows visible in the sheet's current filter" IsChecked="{Binding VisibleOnly}" Margin="0,6,0,0"
+                              ToolTip="Apply an Excel filter first; rows it hides are left out" />
+                    <Border Background="{StaticResource Bg.Info}" CornerRadius="6" Padding="8,6" Margin="0,8,0,0"
+                            Visibility="{Binding MethodText, Converter={StaticResource EmptyToCollapsed}}">
+                        <TextBlock Text="{Binding MethodText}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Info}" TextWrapping="Wrap" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Preview" Style="{StaticResource Button.Secondary}" Command="{Binding PreviewCommand}" Margin="0,0,8,0" />
+                        <Button Content="Create aging sheet" Style="{StaticResource Button.Primary}" Command="{Binding CreateCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Aging" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding KeyText}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          FontSize="11" CanUserSortColumns="False">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Level}" Value="1">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Success}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Level}" Value="2">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Warning}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Level}" Value="3">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Bucket}" Value="Total">
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                    <Setter Property="Background" Value="{StaticResource Brush.SurfaceAlt}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Bucket" Binding="{Binding Bucket}" Width="*" />
+                        <DataGridTextColumn Header="Records" Binding="{Binding Records}" Width="Auto" />
+                        <DataGridTextColumn Header="Amount" Binding="{Binding Amount}" Width="Auto" />
+                        <DataGridTextColumn Header="Share" Binding="{Binding Share}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="{Binding GroupTitle}" Style="{StaticResource Group}" Visibility="{Binding HasGroups, Converter={StaticResource BoolToVis}}" />
+                <DataGrid ItemsSource="{Binding GroupLines}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="300"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding HasGroups, Converter={StaticResource BoolToVis}}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="Auto" />
+                        <DataGridTextColumn Header="Overdue" Binding="{Binding Overdue}" Width="Auto" />
+                        <DataGridTextColumn Header="Oldest (days)" Binding="{Binding Oldest}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Text.Muted}" Foreground="{StaticResource Brush.Warning}" TextWrapping="Wrap" Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Text="The aging sheet has the bucket summary, key figures, the group-wise aging table and every record (oldest first) with its days overdue and bucket, as a filterable table." />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>ExcelAI.Reports</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ExcelAI.Core\ExcelAI.Core.csproj" />
+    <ProjectReference Include="..\ExcelAI.Formulas\ExcelAI.Formulas.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ExcelAI.Tests" />
+  </ItemGroup>
+</Project>

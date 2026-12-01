@@ -1,0 +1,17 @@
+bin/
+obj/
+*.user
+.vs/
+*.pfx
+TestResults/
+ui-preview/
+artifacts/
+installer/Build.wxi
+installer/bin/
+installer/obj/
+*.p12
+*.snk
+*.db
+*.log
+.claude/settings.local.json
+artifacts/share/

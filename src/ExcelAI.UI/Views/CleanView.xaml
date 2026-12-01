@@ -1,0 +1,146 @@
+<UserControl x:Class="ExcelAI.UI.Views.CleanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <DataTemplate x:Key="OptionRow">
+                <CheckBox IsChecked="{Binding IsSelected}" Margin="0,2">
+                    <TextBlock Style="{StaticResource Text.Base}">
+                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Detail, Mode=OneWay}" Foreground="{StaticResource Brush.TextMuted}" />
+                    </TextBlock>
+                </CheckBox>
+            </DataTemplate>
+            <ItemsPanelTemplate x:Key="Wrap"><WrapPanel /></ItemsPanelTemplate>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,2" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Shell.HasProfile, Converter={StaticResource InverseBoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Data cleaning" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,10"
+                           Text="Analyze the data first. The assistant finds extra spaces, inconsistent spellings, numbers and dates stored as text, blank rows and duplicates, shows every change before it is made, and keeps a backup copy." />
+                <Button Content="Analyze current selection" Style="{StaticResource Button.Primary}" Command="{Binding AnalyzeCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Visibility="{Binding Shell.HasProfile, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Fix problems" Style="{StaticResource Text.H2}" />
+                    <TextBlock Text="Nothing to fix in the cell values was detected. You can still change case, format dates, or remove blank and duplicate rows."
+                               Style="{StaticResource Text.Muted}" Visibility="{Binding NothingDetected, Converter={StaticResource BoolToVis}}" />
+
+                    <TextBlock Text="Trim extra spaces" Style="{StaticResource Group}" Visibility="{Binding Trim.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                    <ItemsControl ItemsSource="{Binding Trim}" ItemTemplate="{StaticResource OptionRow}" />
+                    <TextBlock Text="Unify inconsistent spellings (to the most common one)" Style="{StaticResource Group}" Visibility="{Binding Unify.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                    <ItemsControl ItemsSource="{Binding Unify}" ItemTemplate="{StaticResource OptionRow}" />
+                    <TextBlock Text="Convert numbers stored as text" Style="{StaticResource Group}" Visibility="{Binding Numbers.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                    <ItemsControl ItemsSource="{Binding Numbers}" ItemTemplate="{StaticResource OptionRow}" />
+                    <TextBlock Text="Convert dates stored as text" Style="{StaticResource Group}" Visibility="{Binding Dates.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                    <ItemsControl ItemsSource="{Binding Dates}" ItemTemplate="{StaticResource OptionRow}" />
+
+                    <TextBlock Text="Standardize text case" Style="{StaticResource Group}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox ItemsSource="{Binding TextColumns}" SelectedItem="{Binding CaseColumn}" />
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding Cases}" SelectedItem="{Binding Case}" />
+                    </Grid>
+
+                    <TextBlock Text="Dates and rows" Style="{StaticResource Group}" />
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" Width="120" ItemsSource="{Binding DateFormats}" SelectedItem="{Binding DateFormat}" />
+                        <CheckBox Content="Use one date format for all date columns" IsChecked="{Binding FormatDates}" />
+                    </DockPanel>
+                    <CheckBox IsChecked="{Binding RemoveBlankRows}" Margin="0,6,0,0">
+                        <TextBlock Text="{Binding BlankRowsText}" Style="{StaticResource Text.Base}" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding RemoveDuplicates}" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding DuplicatesText}" Style="{StaticResource Text.Base}" />
+                    </CheckBox>
+                    <StackPanel Margin="20,4,0,0" Visibility="{Binding RemoveDuplicates, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Compare only these columns (leave all unticked to compare whole rows):" Style="{StaticResource Text.Muted}" />
+                        <ItemsControl ItemsSource="{Binding DuplicateKeys}" ItemsPanel="{StaticResource Wrap}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,2,10,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <CheckBox IsChecked="{Binding Backup}" Margin="0,10,0,0">
+                        <TextBlock Text="Save a backup copy of the sheet first (recommended: Excel's Undo cannot reverse these changes)" Style="{StaticResource Text.Base}" />
+                    </CheckBox>
+                    <Button Content="Preview changes" Style="{StaticResource Button.Primary}" Command="{Binding PreviewCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Preview of the plan -->
+            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="Planned changes" Style="{StaticResource Text.H2}" />
+                    <ItemsControl ItemsSource="{Binding PlanLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Margin="0,1" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DataGrid ItemsSource="{Binding Changes}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="280"
+                              GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                              AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11" Margin="0,6,0,0"
+                              Visibility="{Binding Changes.Count, Converter={StaticResource EmptyToCollapsed}}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="45" />
+                            <DataGridTextColumn Header="Column" Binding="{Binding Column}" Width="80" />
+                            <DataGridTextColumn Header="Before" Binding="{Binding Before}" Width="*" />
+                            <DataGridTextColumn Header="After" Binding="{Binding After}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Spaces are shown as dots. The first 200 changes are listed." Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,4,0,8" />
+                    <Button Content="Apply changes" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding ApplyCommand}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Identify only -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Find (nothing is changed)" Style="{StaticResource Text.H2}" />
+                    <Button Content="Select all blank cells in the data" Style="{StaticResource Button.Secondary}" Command="{Binding SelectBlanksCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Text="Required fields: rows where any of these is empty" Style="{StaticResource Group}" />
+                    <ItemsControl ItemsSource="{Binding Required}" ItemsPanel="{StaticResource Wrap}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected}" Margin="0,2,10,2">
+                                    <TextBlock Style="{StaticResource Text.Base}"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Detail, Mode=OneWay}" Foreground="{StaticResource Brush.TextMuted}" FontSize="10.5" /></TextBlock>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Button Content="Check required fields" Style="{StaticResource Button.Secondary}" Command="{Binding FindMissingCommand}" Margin="0,0,6,0" />
+                        <Button Content="Select those rows" Style="{StaticResource Button.Link}" Command="{Binding GoToMissingCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding MissingText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" Visibility="{Binding MissingText, Converter={StaticResource EmptyToCollapsed}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

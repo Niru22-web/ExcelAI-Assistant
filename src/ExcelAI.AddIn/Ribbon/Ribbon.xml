@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnLoad">
+  <ribbon>
+    <tabs>
+      <tab id="ExcelAITab" label="Excel AI" keytip="AI">
+        <group id="grpAssistant" label="Assistant">
+          <toggleButton id="btnPane" label="Assistant" size="large" getImage="GetImage" getPressed="GetPanePressed" onAction="OnTogglePane"
+                        screentip="Show or hide the assistant" supertip="Opens the Excel AI Assistant task pane on the right." keytip="P" />
+          <button id="btnHome" label="Home" size="large" getImage="GetImage" onAction="OnNavigate" tag="Home"
+                  screentip="Assistant home" supertip="Shows the current workbook context, quick actions and recent activity." keytip="H" />
+        </group>
+        <group id="grpAnalyze" label="Analyze">
+          <button id="btnChat" label="AI Chat" size="large" getImage="GetImage" onAction="OnNavigate" tag="Chat"
+                  screentip="Ask about your data" supertip="Ask in plain language: totals, X-wise summaries, duplicates, matching rows, formulas, PivotTables, reports, dashboards. Uses a local model if configured, otherwise built-in rules; nothing leaves this computer." keytip="Q" />
+          <button id="btnAnalyze" label="Analyze Data" size="large" getImage="GetImage" onAction="OnAnalyze"
+                  screentip="Analyze the selected data" supertip="Profiles the data around the selection: column types, blanks, duplicates, outliers and trends, then recommends PivotTables, charts and formulas." keytip="A" />
+        </group>
+        <group id="grpBuild" label="Build">
+          <button id="btnFormula" label="Formula Assistant" size="large" getImage="GetImage" onAction="OnNavigate" tag="Formulas"
+                  screentip="Formula Assistant" supertip="Generate formulas from plain English, or explain and check the formula in the active cell." keytip="F" />
+          <button id="btnPivot" label="PivotTable" size="large" getImage="GetImage" onAction="OnNavigate" tag="PivotTables"
+                  screentip="PivotTable Assistant" supertip="Recommended PivotTables and PivotCharts for the analyzed data, with preview and editing before creation." keytip="T" />
+          <button id="btnRefresh" label="Refresh PivotTables" size="large" getImage="GetImage" onAction="OnRefreshPivots"
+                  screentip="Refresh all PivotTables" supertip="Refreshes every PivotTable in the active workbook (each data cache once)." keytip="R" />
+          <button id="btnReports" label="Reports" size="large" getImage="GetImage" onAction="OnNavigate" tag="Reports"
+                  screentip="Report Assistant" supertip="MIS, performance, pending, productivity, reconciliation, variance and top/bottom reports built from the analyzed data, as live formulas or values." keytip="E" />
+          <button id="btnDashboard" label="Dashboard" size="large" getImage="GetImage" onAction="OnNavigate" tag="Dashboard"
+                  screentip="Dashboard Builder" supertip="Interactive dashboard with KPI cards, PivotCharts, a summary table and slicers that filter everything together." keytip="D" />
+        </group>
+        <group id="grpData" label="Data">
+          <button id="btnClean" label="Data Cleaning" size="large" getImage="GetImage" onAction="OnNavigate" tag="Clean"
+                  screentip="Data Cleaning" supertip="Trim spaces, unify spellings, convert numbers and dates stored as text, remove blank and duplicate rows. Every change is previewed and a backup is kept." keytip="C" />
+          <button id="btnReconcile" label="Reconcile Sheets" size="large" getImage="GetImage" onAction="OnNavigate" tag="Reconcile"
+                  screentip="Reconcile two sheets" supertip="Match the records of two sheets on key columns and compare columns, or pick the records of one sheet whose Description/Item matches your saved item rules (Starts With, Contains, Exact Match, Ends With) into the Reco sheet." keytip="K" />
+          <button id="btnLookup" label="Lookup" size="large" getImage="GetImage" onAction="OnNavigate" tag="Lookup"
+                  screentip="Multi-condition lookup" supertip="Bring columns from another sheet or file where several columns match (e.g. Rate for the same Center and Item), optionally the rate in force on a date. As values or live XLOOKUP formulas, in new columns." keytip="J" />
+          <button id="btnCompare" label="Compare Sources" size="large" getImage="GetImage" onAction="OnNavigate" tag="Compare"
+                  screentip="Compare several sheets or files" supertip="Match three or more sheets or Excel / CSV files on a key: which keys are missing where and whether an amount agrees across all of them. Written to a new sheet." keytip="N" />
+          <button id="btnFilter" label="Filter Records" size="large" getImage="GetImage" onAction="OnNavigate" tag="Filter"
+                  screentip="Filter Records" supertip="Pick the records that meet several conditions (all or any): equals, contains, is one of, greater than, between dates, is blank... Copy them to a new sheet or mark them Yes / No in a new column. Filters can be saved and used again." keytip="W" />
+          <button id="btnSplit" label="Column Split" size="large" getImage="GetImage" onAction="OnNavigate" tag="Split"
+                  screentip="Column Split" supertip="Split a sheet into separate worksheets or Excel files (optionally zipped), one per value of a column such as Center, Employee, Client or Status. Headers, formats, widths and formulas are kept." keytip="L" />
+          <button id="btnAging" label="Aging Analysis" size="large" getImage="GetImage" onAction="OnNavigate" tag="Aging"
+                  screentip="Aging Analysis" supertip="Days overdue or outstanding for every record (due date, or invoice date plus credit days) in buckets such as Not due, 0-30, 31-60, 61-90 and over 90 days, with totals per customer, party or center. Written to a new sheet." keytip="G" />
+          <button id="btnExtract" label="Text Extraction" size="large" getImage="GetImage" onAction="OnNavigate" tag="Extract"
+                  screentip="Text Extraction" supertip="Take UTR / reference numbers, invoice and cheque numbers, GSTIN, PAN, dates, amounts, payment modes, UPI IDs and your own fields out of a narration or description column into new columns. Previewed first; runs offline." keytip="X" />
+          <button id="btnBudget" label="Budget vs Actual" size="large" getImage="GetImage" onAction="OnNavigate" tag="Budget"
+                  screentip="Budget vs Actual" supertip="Compare actual amounts with the budget per account head, department or center for a period: variance, variance %, budget used, over / under budget, month by month and a chart. The budget may be one amount, one column per month or one row per month." keytip="V" />
+          <button id="btnFormat" label="Format Sheets" size="large" getImage="GetImage" onAction="OnNavigate" tag="Format"
+                  screentip="Format many sheets" supertip="One standard format for many reports: font, header style, number formats for amounts and dates, borders, column widths, frozen header, filter buttons. For sheets of this workbook or every Excel file in a folder (as copies by default). Values are not changed." keytip="O" />
+          <button id="btnAutomate" label="Automate" size="large" getImage="GetImage" onAction="OnNavigate" tag="Automate"
+                  screentip="Automation" supertip="Auto column width, row height and borders; combine sheets, consolidate workbooks, apply the standard table format and export sheets to PDF, workbook or CSV." keytip="U" />
+        </group>
+        <group id="grpTools" label="Tools">
+          <button id="btnPayroll" label="Payroll" size="large" getImage="GetImage" onAction="OnNavigate" tag="Payroll"
+                  screentip="Payroll" supertip="Monthly salary from a salary sheet: earnings for paid days, PF, ESIC, professional tax, TDS, other deductions, net pay, employer cost and the statutory summary. Rates are editable." keytip="Y" />
+          <button id="btnEmail" label="Email Reports" size="large" getImage="GetImage" onAction="OnNavigate" tag="Email"
+                  screentip="Email Reports" supertip="One email per Center, Customer or Manager with only their rows as an Excel file: Outlook drafts (default), opened or sent after confirmation, or .eml files." keytip="M" />
+          <button id="btnPdf" label="PDF Import" size="large" getImage="GetImage" onAction="OnNavigate" tag="Pdf"
+                  screentip="PDF Import" supertip="Take the table out of a text PDF - bank statement, invoice lines, ledger - into a new sheet with real dates and numbers. Read offline; scanned images cannot be read." keytip="I" />
+          <button id="btnStock" label="Stock Check" size="large" getImage="GetImage" onAction="OnNavigate" tag="Stock"
+                  screentip="Stock check" supertip="Book stock (closing quantity, or opening + inward - outward from a ledger) against the physical count per item: shortages, excess, not counted, not in books, with the value of each difference." keytip="B" />
+          <button id="btnAudit" label="Audit Trail" size="large" getImage="GetImage" onAction="OnNavigate" tag="Audit"
+                  screentip="Audit trail" supertip="Once switched on for a workbook, records every cell edit (who, when, sheet, cell, old and new value) in a hidden sheet saved with the workbook. View, filter, export to a report sheet or clear." keytip="Z" />
+        </group>
+        <group id="grpOptions" label="Options">
+          <button id="btnSop" label="SOP" size="large" getImage="GetImage" onAction="OnNavigate" tag="Sop"
+                  screentip="SOP - how to use each tool" supertip="Standard operating procedures for every module and tool: purpose, what you need first, the steps, the result and what to check. Search, open the tool, copy one SOP or save all as a document to print or share." keytip="1" />
+          <button id="btnSettings" label="Settings" size="large" getImage="GetImage" onAction="OnNavigate" tag="Settings"
+                  screentip="Settings and history" supertip="Excel version targeting, recommendation rules, history and log files." keytip="S" />
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

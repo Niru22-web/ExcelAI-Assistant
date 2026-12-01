@@ -1,0 +1,133 @@
+<UserControl x:Class="ExcelAI.UI.Views.LookupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Lookup (multi-condition)" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Brings columns from another sheet or file where several columns match - e.g. the Rate for the same Center and Item, optionally the rate in force on the bill date. Results go into new columns next to your data, as values or as live XLOOKUP formulas." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="6" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Add columns to" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <DockPanel Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                        <ComboBox ItemsSource="{Binding TargetSheets}" SelectedItem="{Binding TargetSheet}" />
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" Text="Look up in" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <DockPanel Grid.Row="2" Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="File..." Style="{StaticResource Button.Link}" Command="{Binding AddFileCommand}" Margin="8,0,0,0" ToolTip="Look up in the first sheet of another Excel or CSV file" />
+                        <ComboBox ItemsSource="{Binding SourceSheets}" SelectedItem="{Binding SourceSheet}" ToolTip="The master / rate list / mapping sheet" />
+                    </DockPanel>
+                </Grid>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasTables, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Match when (all must be equal)" Style="{StaticResource Text.H2}" />
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="56" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding TargetSheet}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding SourceSheet}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Keys}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="56" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox ItemsSource="{Binding OptionsA}" SelectedItem="{Binding A}" />
+                                <TextBlock Grid.Column="1" Text="=" Style="{StaticResource Text.Base}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding OptionsB}" SelectedItem="{Binding B}" />
+                                <Button Grid.Column="3" Content="Remove" Style="{StaticResource Button.Link}" Command="{Binding RemoveCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="+ Add a condition" Style="{StaticResource Button.Link}" Command="{Binding AddKeyCommand}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+                <CheckBox IsChecked="{Binding AsOf}" Margin="0,8,0,0">
+                    <TextBlock Text="As of a date: take the row with the latest date on or before my date (e.g. rate effective from)" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <Grid Margin="22,4,0,0" Visibility="{Binding AsOf, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox ItemsSource="{Binding TargetOptional}" SelectedItem="{Binding DateA}" ToolTip="My date, e.g. Bill Date" />
+                    <TextBlock Grid.Column="1" Text="&gt;=" Style="{StaticResource Text.Base}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding SourceOptional}" SelectedItem="{Binding DateB}" ToolTip="Effective-from date in the source" />
+                </Grid>
+
+                <TextBlock Text="Bring these columns" Style="{StaticResource Group}" />
+                <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4">
+                    <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Bring}" Margin="6,2">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,2,12,2" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock Text="Several matches" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Width="100" />
+                    <ComboBox ItemsSource="{Binding MultipleOptions}" SelectedItem="{Binding Multiple}" />
+                </DockPanel>
+                <DockPanel Margin="0,4,0,0">
+                    <TextBlock Text="No match shows" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Width="100" />
+                    <TextBox Text="{Binding NotFound, UpdateSourceTrigger=PropertyChanged}" ToolTip="Leave empty for a blank cell, or e.g. Not found" />
+                </DockPanel>
+                <CheckBox Content="Write live XLOOKUP formulas instead of values" IsChecked="{Binding Formulas}" IsEnabled="{Binding CanUseFormulas}" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding FormulaNote}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="22,2,0,0" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Preview" Style="{StaticResource Button.Secondary}" Command="{Binding PreviewCommand}" Margin="0,0,8,0" />
+                    <Button Content="Add the columns" Style="{StaticResource Button.Primary}" Command="{Binding ApplyCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Preview" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding Samples}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,3">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" FontSize="11" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Text.Muted}" Foreground="{StaticResource Brush.Warning}" TextWrapping="Wrap" Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,147 @@
+<UserControl x:Class="ExcelAI.UI.Views.PivotView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+        </ResourceDictionary.MergedDictionaries>
+        <DataTemplate x:Key="FieldChip">
+            <Border Background="{StaticResource Brush.AccentLight}" CornerRadius="12" Padding="9,2,2,2" Margin="0,0,5,5">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.AccentDark}" VerticalAlignment="Center" />
+                    <Button Content="&#xE711;" Style="{StaticResource Button.Icon}" FontSize="8" Command="{Binding RemoveCommand}" ToolTip="Remove" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="Wrap"><WrapPanel /></ItemsPanelTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- No analysis -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding Shell.HasProfile, Converter={StaticResource InverseBoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="PivotTable recommendations" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,10" Text="Analyze a dataset to get PivotTable suggestions based on its columns." />
+                <Button Content="Analyze current selection" Style="{StaticResource Button.Primary}" Command="{Binding AnalyzeCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <!-- Editor / preview -->
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasEditor, Converter={StaticResource BoolToVis}}">
+            <StackPanel DataContext="{Binding Editor}">
+                <TextBlock Text="Preview and edit" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding Why}" Style="{StaticResource Text.Muted}" Margin="0,0,0,8" />
+
+                <TextBlock Text="Name" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+
+                <TextBlock Text="Rows" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource FieldChip}" ItemsPanel="{StaticResource Wrap}" Margin="0,3,0,3" />
+                <TextBlock Text="Columns" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource FieldChip}" ItemsPanel="{StaticResource Wrap}" Margin="0,3,0,3" />
+                <TextBlock Text="Filters" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Filters}" ItemTemplate="{StaticResource FieldChip}" ItemsPanel="{StaticResource Wrap}" Margin="0,3,0,3" />
+
+                <TextBlock Text="Values" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                <ItemsControl ItemsSource="{Binding Values}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,0,0,5">
+                                <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource Button.Icon}" FontSize="8" Command="{Binding RemoveCommand}" ToolTip="Remove" />
+                                <ComboBox DockPanel.Dock="Right" Width="96" Margin="6,0,2,0" ItemsSource="{Binding Aggregations}" SelectedItem="{Binding Aggregation}" />
+                                <TextBlock Text="{Binding Field}" Style="{StaticResource Text.Base}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="6" Padding="8" Margin="0,6,0,8">
+                    <StackPanel>
+                        <TextBlock Text="Add a field" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding AvailableFields}" SelectedItem="{Binding SelectedField}" />
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button Content="To Rows" Style="{StaticResource Button.Secondary}" Padding="8,3" Margin="0,0,5,0" Command="{Binding AddRowCommand}" />
+                            <Button Content="To Columns" Style="{StaticResource Button.Secondary}" Padding="8,3" Margin="0,0,5,0" Command="{Binding AddColumnCommand}" />
+                            <Button Content="To Values" Style="{StaticResource Button.Secondary}" Padding="8,3" Margin="0,0,5,0" Command="{Binding AddValueCommand}" />
+                            <Button Content="To Filters" Style="{StaticResource Button.Secondary}" Padding="8,3" Command="{Binding AddFilterCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Date grouping" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding Groupings}" SelectedItem="{Binding DateGrouping}" IsEnabled="{Binding HasDateField}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Chart" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding Charts}" SelectedItem="{Binding Chart}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Grid>
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock Text="Top N (0 = all)" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" VerticalAlignment="Center" Width="96" />
+                    <TextBox Text="{Binding TopN, UpdateSourceTrigger=PropertyChanged}" Width="60" HorizontalAlignment="Left" />
+                    <CheckBox Content="Sort largest first" IsChecked="{Binding SortDescending}" Margin="12,0,0,0" />
+                </DockPanel>
+
+                <ItemsControl ItemsSource="{Binding Errors}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Error}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Error}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="{Binding Description}" Style="{StaticResource Text.Mono}" Foreground="{StaticResource Brush.TextMuted}" FontSize="11" Margin="0,0,0,8" />
+                <Button Content="Create PivotTable on a new sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch"
+                        Command="{Binding DataContext.CreateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Visibility="{Binding Shell.HasProfile, Converter={StaticResource BoolToVis}}">
+            <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Content="Build my own" Style="{StaticResource Button.Link}" Command="{Binding NewBlankCommand}" VerticalAlignment="Center" />
+                <TextBlock Text="SUGGESTED PIVOTTABLES AND CHARTS" Style="{StaticResource Text.Section}" />
+            </DockPanel>
+            <TextBlock Text="No PivotTable suggestions for this dataset. Use Build my own." Style="{StaticResource Text.Muted}" Margin="2,0,0,8"
+                       Visibility="{Binding Recommendations.Count, Converter={StaticResource EmptyToVisible}}" />
+            <ItemsControl ItemsSource="{Binding Recommendations}" ItemTemplate="{StaticResource RecommendationCard}" />
+        </StackPanel>
+
+        <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Content="Reload list" Style="{StaticResource Button.Link}" Command="{Binding ReloadExistingCommand}" VerticalAlignment="Center" />
+            <TextBlock Text="PIVOTTABLES IN THIS WORKBOOK" Style="{StaticResource Text.Section}" />
+        </DockPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="This workbook has no PivotTables yet." Style="{StaticResource Text.Muted}" Visibility="{Binding Existing.Count, Converter={StaticResource EmptyToVisible}}" />
+                <ListBox ItemsSource="{Binding Existing}" SelectedItem="{Binding SelectedExisting}" BorderThickness="0" Background="Transparent" MaxHeight="220"
+                         Visibility="{Binding Existing.Count, Converter={StaticResource EmptyToCollapsed}}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{Binding Display}" Style="{StaticResource Text.Title}" />
+                                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5">
+                                    <Run Text="Source " /><Run Text="{Binding SourceDescription, Mode=OneWay}" /><Run Text="  |  refreshed " /><Run Text="{Binding RefreshDate, Mode=OneWay, StringFormat='{}{0:dd MMM yyyy HH:mm}'}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="Refresh selected" Style="{StaticResource Button.Secondary}" Command="{Binding RefreshSelectedCommand}" Margin="0,0,6,0" />
+                    <Button Content="Refresh all" Style="{StaticResource Button.Secondary}" Command="{Binding RefreshAllCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

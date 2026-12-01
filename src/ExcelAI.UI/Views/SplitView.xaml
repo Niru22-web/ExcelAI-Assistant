@@ -1,0 +1,121 @@
+<UserControl x:Class="ExcelAI.UI.Views.SplitView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Split data by a column" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8"
+                           Text="Creates one worksheet or one Excel file for every value of a column (e.g. one per Center, Employee, Client or Status). Each keeps the header, formats, column widths and formulas; the source sheet is only read." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="70" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="6" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Sheet" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <DockPanel Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                        <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding Sheet}" />
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" Text="Split by" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding Column}" />
+                </Grid>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0"
+                           Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+
+                <StackPanel Visibility="{Binding HasTable, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Values" Style="{StaticResource Group}" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Clear" Style="{StaticResource Button.Link}" Command="{Binding ClearValuesCommand}" Margin="10,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Tick all shown" Style="{StaticResource Button.Link}" Command="{Binding SelectVisibleCommand}" Margin="10,0,0,0" />
+                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type part of a value to find it" />
+                    </DockPanel>
+                    <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,4,0,0">
+                        <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding VisibleValues}" Margin="6,2">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,1">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Text.Muted}" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            <CheckBox IsChecked="{Binding IsSelected}">
+                                                <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Base}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                                            </CheckBox>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                    <TextBlock Text="{Binding ValuesText}" Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,3,0,0" />
+                    <CheckBox Content="Include rows with a blank value (as &quot;Blank&quot;)" IsChecked="{Binding IncludeBlanks}" Margin="0,6,0,0" />
+                    <CheckBox Content="Only rows visible in the sheet's current filter" IsChecked="{Binding VisibleOnly}" Margin="0,2,0,0"
+                              ToolTip="Apply an Excel filter first; rows it hides are left out" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasTable, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Output" Style="{StaticResource Text.H2}" />
+                <RadioButton IsChecked="{Binding ToSheets}" Margin="0,2">
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Separate worksheets" FontWeight="SemiBold" /><Run Text=" in this workbook, named after the values" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                </RadioButton>
+                <RadioButton IsChecked="{Binding ToFiles}" Margin="0,2">
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Separate Excel files" FontWeight="SemiBold" /><Run Text=" (.xlsx), one per value, in a folder" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                </RadioButton>
+                <StackPanel Visibility="{Binding ToFiles, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource Button.Secondary}" Command="{Binding BrowseCommand}" Margin="6,0,0,0" />
+                        <TextBox Text="{Binding Folder}" ToolTip="Destination folder" />
+                    </DockPanel>
+                    <CheckBox Content="Also pack all files into one ZIP" IsChecked="{Binding Zip}" Margin="0,6,0,0" />
+                    <CheckBox Content="Keep the separate files next to the ZIP" IsChecked="{Binding KeepFiles}" Margin="18,2,0,0"
+                              Visibility="{Binding Zip, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock Text="Name prefix" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Width="80" />
+                    <TextBox Text="{Binding NamePrefix, UpdateSourceTrigger=PropertyChanged}" ToolTip="Optional text put before each sheet/file name, e.g. 'Nov - '" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Names are made safe for Excel (31 characters, no : \ / ? * [ ]) and for Windows. Existing sheets or files with the same name are only replaced after you confirm." />
+                <Border Background="{StaticResource Bg.Info}" CornerRadius="6" Padding="8,6" Margin="0,8,0,0"
+                        Visibility="{Binding PreviewText, Converter={StaticResource EmptyToCollapsed}}">
+                    <TextBlock Text="{Binding PreviewText}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Info}" FontWeight="SemiBold" />
+                </Border>
+                <Button Content="Split" Style="{StaticResource Button.Primary}" Command="{Binding SplitCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Result" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <DataGrid ItemsSource="{Binding ResultLines}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="260"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" />
+                        <DataGridTextColumn Header="Sheet / file" Binding="{Binding Output}" Width="*" />
+                        <DataGridTextColumn Header="Rows" Binding="{Binding Rows}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ExcelAI.UI</RootNamespace>
+    <AssemblyName>ExcelAI.UI</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ExcelAI.Core\ExcelAI.Core.csproj" />
+    <ProjectReference Include="..\ExcelAI.Analysis\ExcelAI.Analysis.csproj" />
+    <ProjectReference Include="..\ExcelAI.Formulas\ExcelAI.Formulas.csproj" />
+    <ProjectReference Include="..\ExcelAI.Pivot\ExcelAI.Pivot.csproj" />
+    <ProjectReference Include="..\ExcelAI.Reports\ExcelAI.Reports.csproj" />
+    <ProjectReference Include="..\ExcelAI.Dashboard\ExcelAI.Dashboard.csproj" />
+    <ProjectReference Include="..\ExcelAI.Cleaning\ExcelAI.Cleaning.csproj" />
+    <ProjectReference Include="..\ExcelAI.LocalAI\ExcelAI.LocalAI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+</Project>
+

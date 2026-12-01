@@ -1,0 +1,198 @@
+<UserControl x:Class="ExcelAI.UI.Views.ExtractView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Text extraction" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Takes UTR / reference numbers, invoice numbers, cheque numbers, GSTIN, PAN, dates, amounts and more out of a narration or description column into new columns. Rules run on this computer; every result is previewed first." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="6" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Sheet" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <DockPanel Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                        <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding Sheet}" />
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" Text="Text column" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding Column}" ToolTip="The narration, description, particulars or remarks column" />
+                </Grid>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+                <ItemsControl ItemsSource="{Binding Samples}" Margin="0,4,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="4" Padding="6,3" Margin="0,0,0,3">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" FontFamily="Consolas" FontSize="10.5" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasTable, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Clear" Style="{StaticResource Button.Link}" Command="{Binding ClearCommand}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Content="Tick what is found" Style="{StaticResource Button.Link}" Command="{Binding TickFoundCommand}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="What to extract" Style="{StaticResource Text.H2}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,0,0,4" TextWrapping="Wrap"
+                           Text="The count shows how often each appears in the first 500 rows. The column name can be changed." />
+                <ItemsControl ItemsSource="{Binding BuiltIns}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" ToolTip="{Binding Example}" />
+                                <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="4,0,0,0" ToolTip="{Binding Example}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Found}" Style="{StaticResource Text.Muted}" FontSize="10.5" VerticalAlignment="Center" Width="78" TextAlignment="Right" Margin="6,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Your own fields" Style="{StaticResource Group}" />
+                <ItemsControl ItemsSource="{Binding CustomFields}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Padding="6" Margin="0,0,0,6">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type}" />
+                                        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" ToolTip="Column name" />
+                                        <Button Grid.Column="2" Content="Remove" Style="{StaticResource Button.Link}" Command="{Binding RemoveCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Arg1Label}" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBox Grid.Column="1" Text="{Binding Arg1, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Arg2Label}" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Margin="8,0,6,0"
+                                                   Visibility="{Binding HasArg2, Converter={StaticResource BoolToVis}}" />
+                                        <TextBox Grid.Column="3" Text="{Binding Arg2, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
+                                                 Visibility="{Binding HasArg2, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Hint}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="+ Add a field" Style="{StaticResource Button.Link}" Command="{Binding AddCustomCommand}" HorizontalAlignment="Left" />
+
+                <TextBlock Text="Options" Style="{StaticResource Group}" />
+                <StackPanel>
+                    <RadioButton IsChecked="{Binding FirstMatch}" Content="When a row has several, take the first" Margin="0,2" />
+                    <RadioButton IsChecked="{Binding AllMatches}" Content="When a row has several, take all (joined with commas)" Margin="0,2" />
+                </StackPanel>
+                <StackPanel Margin="0,6,0,0">
+                    <RadioButton IsChecked="{Binding ToColumns}" Margin="0,2">
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="New columns on this sheet" FontWeight="SemiBold" /><Run Text=" - in the first empty columns to the right of the data" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                    </RadioButton>
+                    <RadioButton IsChecked="{Binding ToNewSheet}" Margin="0,2">
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="A new sheet" FontWeight="SemiBold" /><Run Text=" - a copy of the data plus the extracted columns" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                    </RadioButton>
+                </StackPanel>
+                <CheckBox Content="Only rows visible in the sheet's current filter" IsChecked="{Binding VisibleOnly}" Margin="0,6,0,0" />
+                <Border Background="{StaticResource Bg.Info}" CornerRadius="6" Padding="8,6" Margin="0,8,0,0"
+                        Visibility="{Binding SelectionText, Converter={StaticResource EmptyToCollapsed}}">
+                    <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Info}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Preview" Style="{StaticResource Button.Secondary}" Command="{Binding PreviewCommand}" Margin="0,0,8,0" />
+                    <Button Content="Extract" Style="{StaticResource Button.Primary}" Command="{Binding ExtractCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Preview" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding FoundLines}" Margin="0,4,0,4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="4" Padding="7,3" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding PreviewRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,4">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap">
+                                        <Run Text="Row " /><Run Text="{Binding Row, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Text, Mode=OneWay}" FontFamily="Consolas" />
+                                    </TextBlock>
+                                    <ItemsControl ItemsSource="{Binding Values}" Margin="0,2,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource Bg.Success}" CornerRadius="4" Padding="6,2" Margin="0,0,5,3">
+                                                    <TextBlock Style="{StaticResource Text.Base}" FontSize="11">
+                                                        <Run Text="{Binding Name, Mode=OneWay}" Foreground="{StaticResource Brush.TextMuted}" /><Run Text=" " /><Run Text="{Binding Value, Mode=OneWay}" FontWeight="SemiBold" />
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="nothing found" Style="{StaticResource Text.Muted}" FontSize="10.5" FontStyle="Italic"
+                                               Visibility="{Binding HasValues, Converter={StaticResource InverseBoolToVis}}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="The first 25 rows with text are shown." Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,4,0,0" />
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Text.Muted}" Foreground="{StaticResource Brush.Warning}" TextWrapping="Wrap" Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

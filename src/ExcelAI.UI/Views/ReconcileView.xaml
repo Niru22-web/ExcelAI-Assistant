@@ -1,0 +1,534 @@
+﻿<UserControl x:Class="ExcelAI.UI.Views.ReconcileView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:ExcelAI.UI.Views">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+            <Style x:Key="ColHead" TargetType="TextBlock" BasedOn="{StaticResource Text.Muted}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="FontSize" Value="10.5" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- Sheets and matching criteria -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Reconcile" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8"
+                           Text="Choose the records sheet and tick the matching criteria you need: a second sheet to match against, item rules to pick records by Description/Item, or both. The sheets are only read." />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="File..." Style="{StaticResource Button.Link}" Command="{Binding AddFileACommand}" Margin="8,0,0,0" ToolTip="Use the first sheet of another Excel or CSV file" />
+                    <TextBlock Text="Sheet A" Style="{StaticResource Text.Title}" VerticalAlignment="Center" Width="58" />
+                    <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding SheetA}" ToolTip="The records sheet, e.g. FIN 14" />
+                </DockPanel>
+
+                <TextBlock Text="Matching criteria" Style="{StaticResource Group}" />
+                <CheckBox IsChecked="{Binding UseSheetB}">
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Match with a second sheet" FontWeight="SemiBold" /><Run Text=" - key columns, compared values, matched / mismatched / missing" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                </CheckBox>
+                <StackPanel Margin="22,4,0,0" Visibility="{Binding UseSheetB, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Swap A and B" Style="{StaticResource Button.Link}" Command="{Binding SwapCommand}" Margin="8,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="File..." Style="{StaticResource Button.Link}" Command="{Binding AddFileBCommand}" Margin="8,0,0,0" ToolTip="Use the first sheet of another Excel or CSV file" />
+                        <TextBlock Text="Sheet B" Style="{StaticResource Text.Title}" VerticalAlignment="Center" Width="58" />
+                        <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding SheetB}" />
+                    </DockPanel>
+                    <TextBlock Text="Match records on" Style="{StaticResource Text.Base}" Margin="0,6,0,2" />
+                    <StackPanel>
+                        <RadioButton IsChecked="{Binding ByKey}" Margin="0,1">
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Key columns" FontWeight="SemiBold" /><Run Text=" - an ID in both sheets, e.g. Invoice No or Txn ID" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                        </RadioButton>
+                        <RadioButton IsChecked="{Binding ByAmount}" Margin="0,1">
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Amount and date" FontWeight="SemiBold" /><Run Text=" - bank statement vs ledger: references, equal amounts a few days apart, split payments" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                        </RadioButton>
+                        <RadioButton IsChecked="{Binding ByGst}" Margin="0,1">
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="GST invoices" FontWeight="SemiBold" /><Run Text=" - purchase register (sheet A) vs GSTR-2B (sheet B): GSTIN + invoice no., taxable value and tax" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                        </RadioButton>
+                    </StackPanel>
+                </StackPanel>
+                <CheckBox IsChecked="{Binding UseRules}" Margin="0,6,0,0">
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Item rules" FontWeight="SemiBold" /><Run Text=" - pick records whose Description/Item starts with, contains, equals or ends with a pattern (and Entry By)" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                </CheckBox>
+                <Border Background="{StaticResource Bg.Info}" CornerRadius="6" Padding="8,6" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding MethodText}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Info}" TextWrapping="Wrap" />
+                </Border>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0"
+                           Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Item rules -->
+        <v:RuleRecoView DataContext="{Binding Rules}"
+                        Visibility="{Binding DataContext.UseRules, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
+
+        <!-- Amount-and-date (bank) matching setup -->
+        <Border DataContext="{Binding Bank}" Style="{StaticResource Card}"
+                Visibility="{Binding DataContext.ShowBank, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Amount and date matching" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,6" TextWrapping="Wrap"
+                           Text="Choose the columns of each sheet. Use one Amount column, or Debit and Credit (credit counts as plus). A reference (UTR, cheque no.) is also searched for inside the other sheet's narration." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="74" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Column="1" Text="{Binding NameA}" Style="{StaticResource ColHead}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding NameB}" Style="{StaticResource ColHead}" TextTrimming="CharacterEllipsis" Margin="6,0,0,0" />
+                    <TextBlock Grid.Row="1" Text="Date" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ColumnsA}" SelectedItem="{Binding DateA}" Margin="0,2" />
+                    <ComboBox Grid.Row="1" Grid.Column="2" ItemsSource="{Binding ColumnsB}" SelectedItem="{Binding DateB}" Margin="6,2,0,2" />
+                    <TextBlock Grid.Row="2" Text="Amount" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding OptionalA}" SelectedItem="{Binding AmountA}" Margin="0,2" ToolTip="One signed amount column (leave (none) to use Debit / Credit)" />
+                    <ComboBox Grid.Row="2" Grid.Column="2" ItemsSource="{Binding OptionalB}" SelectedItem="{Binding AmountB}" Margin="6,2,0,2" ToolTip="One signed amount column (leave (none) to use Debit / Credit)" />
+                    <TextBlock Grid.Row="3" Text="or Debit" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding OptionalA}" SelectedItem="{Binding DebitA}" Margin="0,2" />
+                    <ComboBox Grid.Row="3" Grid.Column="2" ItemsSource="{Binding OptionalB}" SelectedItem="{Binding DebitB}" Margin="6,2,0,2" />
+                    <TextBlock Grid.Row="4" Text="and Credit" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding OptionalA}" SelectedItem="{Binding CreditA}" Margin="0,2" />
+                    <ComboBox Grid.Row="4" Grid.Column="2" ItemsSource="{Binding OptionalB}" SelectedItem="{Binding CreditB}" Margin="6,2,0,2" />
+                    <TextBlock Grid.Row="5" Text="Reference" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding OptionalA}" SelectedItem="{Binding RefA}" Margin="0,2" ToolTip="UTR, cheque no., RRN (optional)" />
+                    <ComboBox Grid.Row="5" Grid.Column="2" ItemsSource="{Binding OptionalB}" SelectedItem="{Binding RefB}" Margin="6,2,0,2" ToolTip="UTR, cheque no., RRN (optional)" />
+                    <TextBlock Grid.Row="6" Text="Narration" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding OptionalA}" SelectedItem="{Binding TextA}" Margin="0,2" ToolTip="Shown on the result and searched for references" />
+                    <ComboBox Grid.Row="6" Grid.Column="2" ItemsSource="{Binding OptionalB}" SelectedItem="{Binding TextB}" Margin="6,2,0,2" ToolTip="Shown on the result and searched for references" />
+                </Grid>
+
+                <TextBlock Text="Matching rules" Style="{StaticResource Group}" />
+                <TextBlock Text="Amounts in the second sheet have" Style="{StaticResource Text.Base}" Margin="0,0,0,2" />
+                <ComboBox ItemsSource="{Binding SignModes}" SelectedItem="{Binding Sign}" />
+                <TextBlock Text="{Binding SignNote}" Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,2,0,0" Visibility="{Binding SignNote, Converter={StaticResource EmptyToCollapsed}}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="70" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Dates may differ by up to (days)" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding DateWindow, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="2" Text="Amounts are equal when they differ by at most" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tolerance, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock Text="Split payments" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding Group}" ToolTip="One entry may match several entries of the other sheet whose total is the same, within the date window" />
+                </DockPanel>
+                <CheckBox IsChecked="{Binding UseRefs}" Margin="0,6,0,0">
+                    <TextBlock Text="Match references first (UTR, cheque no.; also found inside the narration)" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Text="{Binding SetupText}" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- GST (purchase register vs GSTR-2B) setup -->
+        <Border DataContext="{Binding Gst}" Style="{StaticResource Card}"
+                Visibility="{Binding DataContext.ShowGst, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="GST reconciliation" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,6" TextWrapping="Wrap"
+                           Text="Sheet A is the purchase register, sheet B the GSTR-2B (B2B sheet of the Excel download; its two-row header is read automatically). Columns are suggested from the headers." />
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="{Binding NameA}" Style="{StaticResource ColHead}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding NameB}" Style="{StaticResource ColHead}" TextTrimming="CharacterEllipsis" Margin="6,0,0,0" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Base}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding OptionsA}" SelectedItem="{Binding A}" />
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding OptionsB}" SelectedItem="{Binding B}" Margin="6,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Matching rules" Style="{StaticResource Group}" />
+                <CheckBox IsChecked="{Binding Lenient}">
+                    <TextBlock Text="Invoice numbers may differ in prefix, financial year and symbols (INV/0778/26-27 = 778)" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <CheckBox IsChecked="{Binding MatchOnAmount}" Margin="0,2,0,0">
+                    <TextBlock Text="Pair on GSTIN + invoice date + taxable value when the invoice number is typed differently" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <CheckBox Content="A different invoice date is a mismatch" IsChecked="{Binding CompareDates}" Margin="0,2,0,0" />
+                <DockPanel Margin="0,6,0,0">
+                    <TextBox DockPanel.Dock="Right" Text="{Binding Tolerance, UpdateSourceTrigger=PropertyChanged}" Width="70" />
+                    <TextBlock Text="Amounts are equal when they differ by at most (Rs)" Style="{StaticResource Text.Base}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+                <TextBlock Text="{Binding SetupText}" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Visibility="{Binding ShowKeyMapping, Converter={StaticResource BoolToVis}}">
+        <!-- Column mapping -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasColumns, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Columns" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,6" TextWrapping="Wrap"
+                           Text="Every column of both sheets is listed. Pair a column of A with its column in B by choosing it in either list; the names may differ. Key: identifies a record (tick more than one for a combined key). Compare: values checked record by record and totalled column-wise. Show: listed next to each record without comparing (e.g. Description); also for a column that is in one sheet only." />
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="30" />
+                        <ColumnDefinition Width="50" />
+                        <ColumnDefinition Width="36" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource ColHead}" TextTrimming="CharacterEllipsis"><Run Text="Column in " /><Run Text="{Binding SheetA, Mode=OneWay}" /></TextBlock>
+                    <TextBlock Grid.Column="1" Style="{StaticResource ColHead}" TextTrimming="CharacterEllipsis" Margin="6,0,0,0"><Run Text="Column in " /><Run Text="{Binding SheetB, Mode=OneWay}" /></TextBlock>
+                    <TextBlock Grid.Column="2" Text="Key" Style="{StaticResource ColHead}" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="Compare" Style="{StaticResource ColHead}" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="Show" Style="{StaticResource ColHead}" HorizontalAlignment="Center" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Columns}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="30" />
+                                    <ColumnDefinition Width="50" />
+                                    <ColumnDefinition Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox ItemsSource="{Binding OptionsA}" SelectedItem="{Binding ColumnA}" ToolTip="{Binding Detail}" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding OptionsB}" SelectedItem="{Binding ColumnB}" ToolTip="{Binding Detail}" Margin="6,0,0,0" />
+                                <CheckBox Grid.Column="2" IsChecked="{Binding IsKey}" VerticalAlignment="Center" HorizontalAlignment="Center" IsEnabled="{Binding HasPair}" ToolTip="Use this column to match records (needs a column in both sheets)" />
+                                <CheckBox Grid.Column="3" IsChecked="{Binding IsCompare}" VerticalAlignment="Center" HorizontalAlignment="Center" IsEnabled="{Binding HasPair}" ToolTip="Compare this column's values (needs a column in both sheets)" />
+                                <CheckBox Grid.Column="4" IsChecked="{Binding IsShow}" VerticalAlignment="Center" HorizontalAlignment="Center" ToolTip="Show this column next to each record on the sheet (not compared), e.g. Description" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Content="Compare all paired columns" Style="{StaticResource Button.Link}" Command="{Binding SelectAllCompareCommand}" Margin="0,0,12,0" />
+                    <Button Content="Clear Compare" Style="{StaticResource Button.Link}" Command="{Binding ClearCompareCommand}" />
+                </StackPanel>
+
+                <TextBlock Text="Matching rules" Style="{StaticResource Group}" />
+                <DockPanel>
+                    <TextBox DockPanel.Dock="Right" Width="70" Text="{Binding Tolerance, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Numbers are equal when they differ by at most" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock Text="Amounts in sheet B have" Style="{StaticResource Text.Base}" Margin="0,6,0,2" />
+                <ComboBox ItemsSource="{Binding SignModes}" SelectedItem="{Binding Sign}" />
+                <CheckBox Content="Ignore upper/lower case" IsChecked="{Binding IgnoreCase}" Margin="0,6,0,0" />
+                <CheckBox Content="Ignore extra spaces" IsChecked="{Binding TrimSpaces}" Margin="0,2,0,0" />
+                <CheckBox Content="Numbers stored as text equal numbers (&quot;00123&quot; = 123)" IsChecked="{Binding NumbersAsText}" Margin="0,2,0,0" />
+                <CheckBox Content="Blank equals 0 in number columns" IsChecked="{Binding BlankAsZero}" Margin="0,2,0,0" />
+                <CheckBox Content="Compare dates by day (ignore times; text dates are converted)" IsChecked="{Binding DatesByDay}" Margin="0,2,0,0" />
+
+                <TextBlock Text="Show on the sheet" Style="{StaticResource Group}" />
+                <WrapPanel>
+                    <CheckBox Content="Record summary" IsChecked="{Binding OutRecords}" Margin="0,2,12,2" />
+                    <CheckBox Content="Column-wise summary" IsChecked="{Binding OutColumns}" Margin="0,2,12,2" />
+                </WrapPanel>
+                <TextBlock Text="Records listed in the details:" Style="{StaticResource Text.Muted}" Margin="0,4,0,0" />
+                <WrapPanel>
+                    <CheckBox Content="Mismatched" IsChecked="{Binding OutMismatched}" Margin="0,2,12,2" />
+                    <CheckBox Content="{Binding OnlyAText}" IsChecked="{Binding OutOnlyA}" Margin="0,2,12,2" />
+                    <CheckBox Content="{Binding OnlyBText}" IsChecked="{Binding OutOnlyB}" Margin="0,2,12,2" />
+                    <CheckBox Content="Matched" IsChecked="{Binding OutMatched}" Margin="0,2,12,2" />
+                </WrapPanel>
+
+                <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Text.Muted}" FontWeight="SemiBold" Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+        </StackPanel>
+
+        <!-- Reco sheet (item rules without a second sheet) and the Reconcile button -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <StackPanel DataContext="{Binding Rules}"
+                            Visibility="{Binding DataContext.RulesOnly, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Reco sheet" Style="{StaticResource Text.H2}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,6"
+                               Text="Picked records are added below the existing rows. Rows already there - including ones you moved or edited by hand - are never changed or duplicated." />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Target sheet" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding TargetSheet}" />
+                        <TextBlock Grid.Row="2" Text="Transaction ID" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding KeyColumns}" SelectedItem="{Binding KeyColumn}"
+                                  ToolTip="Column that identifies a transaction, so it is never added twice. With the whole row, identical rows count as the same record." />
+                    </Grid>
+                    <CheckBox Content="Don't add records again that I removed from the Reco sheet" IsChecked="{Binding SkipRemoved}" Margin="0,8,0,0"
+                              ToolTip="Every added record is logged (hidden sheet 'ExcelAI Reco Log'), so a record you deleted or moved out stays out." />
+                    <CheckBox Content="Identical rows are separate transactions" IsChecked="{Binding KeepIdenticalRows}" Margin="0,2,0,0"
+                              Visibility="{Binding IsWholeRow, Converter={StaticResource BoolToVis}}"
+                              ToolTip="Off: an exact copy of a row is treated as the same transaction and added once." />
+                </StackPanel>
+                <Button Content="Reconcile" Style="{StaticResource Button.Primary}" Command="{Binding PreviewCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Item rules result (Reco sheet) -->
+        <Border DataContext="{Binding Rules}" Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Preview" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding SummaryLines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="4" Padding="7,3" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <DataGrid ItemsSource="{Binding NewLines}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="240"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding NewLines.Count, Converter={StaticResource EmptyToCollapsed}}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="Auto" />
+                        <DataGridTextColumn Header="Item" Binding="{Binding Item}" Width="*" />
+                        <DataGridTextColumn Header="Entry By" Binding="{Binding EntryBy}" Width="Auto" />
+                        <DataGridTextColumn Header="Rule" Binding="{Binding Rule}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="The first 100 new records are listed." Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,2,0,0"
+                           Visibility="{Binding NewLines.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,2,0,8"
+                           Text="Each added row keeps all its original columns (the item text exactly as in the source) plus Matched Rule, Source (sheet and row) and Added On." />
+                <Button Content="{Binding CreateText}" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding CreateCommand}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Result preview -->
+        <!-- GST result -->
+        <Border DataContext="{Binding Gst}" Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="GST reconciliation" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding SummaryLines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="4" Padding="7,3" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Suppliers to follow up (mismatched / only in A / only in B)" Style="{StaticResource Group}" Visibility="{Binding HasSuppliers, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
+                <DataGrid ItemsSource="{Binding Suppliers}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="220"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding HasSuppliers, Converter={StaticResource BoolToVis}}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Supplier" Binding="{Binding Supplier}" Width="*" />
+                        <DataGridTextColumn Header="Invoices" Binding="{Binding Problems}" Width="Auto" />
+                        <DataGridTextColumn Header="Tax difference" Binding="{Binding Difference}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="Invoices to check" Style="{StaticResource Group}" Visibility="{Binding Problems.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                <DataGrid ItemsSource="{Binding Problems}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="260"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding Problems.Count, Converter={StaticResource EmptyToCollapsed}}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="Auto" />
+                        <DataGridTextColumn Header="Supplier" Binding="{Binding Supplier}" Width="*" />
+                        <DataGridTextColumn Header="Invoice" Binding="{Binding Invoice}" Width="Auto" />
+                        <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="*" />
+                        <DataGridTextColumn Header="Tax diff" Binding="{Binding TaxDifference}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Create GST reconciliation sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch"
+                        Command="{Binding DataContext.CreateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Amount-and-date (bank) result -->
+        <Border DataContext="{Binding Bank}" Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Bank reconciliation" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding SummaryLines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="4" Padding="7,3" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding StatementLines}" Margin="0,2,0,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Unmatched entries" Style="{StaticResource Group}" Visibility="{Binding Unmatched.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                <DataGrid ItemsSource="{Binding Unmatched}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="260"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding Unmatched.Count, Converter={StaticResource EmptyToCollapsed}}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Sheet" Binding="{Binding Sheet}" Width="Auto" />
+                        <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="Auto" />
+                        <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="Auto" />
+                        <DataGridTextColumn Header="Amount" Binding="{Binding Amount}" Width="Auto" />
+                        <DataGridTextColumn Header="Narration" Binding="{Binding Text}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Create bank reconciliation sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch"
+                        Command="{Binding DataContext.CreateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Result" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding SummaryLines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.SurfaceAlt}" CornerRadius="4" Padding="7,3" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Column-wise" Style="{StaticResource Group}" Visibility="{Binding ColumnLines.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                <DataGrid ItemsSource="{Binding ColumnLines}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="240"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding ColumnLines.Count, Converter={StaticResource EmptyToCollapsed}}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Warning}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Column" Binding="{Binding Column}" Width="*" />
+                        <DataGridTextColumn Header="Differ" Binding="{Binding Mismatched}" Width="45" />
+                        <DataGridTextColumn Header="Total A" Binding="{Binding TotalA}" Width="Auto" />
+                        <DataGridTextColumn Header="Total B" Binding="{Binding TotalB}" Width="Auto" />
+                        <DataGridTextColumn Header="Diff" Binding="{Binding Difference}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{Binding GroupTitle}" Style="{StaticResource Group}" Visibility="{Binding GroupLines.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                <DataGrid ItemsSource="{Binding GroupLines}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="240"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11"
+                          Visibility="{Binding GroupLines.Count, Converter={StaticResource EmptyToCollapsed}}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Warning}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Item" Binding="{Binding Group}" Width="*" />
+                        <DataGridTextColumn Header="OK" Binding="{Binding Matched}" Width="Auto" />
+                        <DataGridTextColumn Header="Differ" Binding="{Binding Mismatched}" Width="Auto" />
+                        <DataGridTextColumn Header="Only A" Binding="{Binding OnlyA}" Width="Auto" />
+                        <DataGridTextColumn Header="Only B" Binding="{Binding OnlyB}" Width="Auto" />
+                        <DataGridTextColumn Header="Diff" Binding="{Binding Difference}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,2,0,8"
+                           Text="The new sheet holds what is ticked under Show on the sheet: the summaries and the chosen records with their status (filterable), the shown columns, the values from both sheets, the difference per column and the original row numbers." />
+                <Button Content="Create reconciliation sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding CreateCommand}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,14 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Per-user MSI for the Excel AI Assistant (no administrator rights needed).
+    Built by build\Build-Installer.ps1, which stages the signed files and generates Build.wxi.
+  -->
+  <PropertyGroup>
+    <OutputName>ExcelAI-Assistant</OutputName>
+    <!-- Per-user packages install into the user profile; these ICEs only apply to per-machine layouts. -->
+    <SuppressIces>ICE38;ICE64;ICE91</SuppressIces>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

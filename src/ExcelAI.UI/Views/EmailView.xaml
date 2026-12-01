@@ -1,0 +1,149 @@
+<UserControl x:Class="ExcelAI.UI.Views.EmailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+            <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Text.Base}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Email reports" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Sends each value of a column its own report: e.g. every Center manager gets an email with only their Center's rows as an Excel file. Emails are made with the Outlook on this PC (drafts by default) or saved as .eml files; nothing is sent unless you choose Send and confirm." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="6" />
+                        <RowDefinition Height="Auto" /><RowDefinition Height="6" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Data sheet" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <DockPanel Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                        <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding Sheet}" />
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" Text="One email per" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding SplitColumn}" ToolTip="e.g. Center, Customer, Manager" />
+                    <TextBlock Grid.Row="4" Text="Total of" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Optional}" SelectedItem="{Binding AmountColumn}" ToolTip="Summed for {Total} in the subject and text" />
+                </Grid>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+                <TextBlock Text="{Binding OutlookNote}" Style="{StaticResource Text.Muted}" Foreground="{StaticResource Brush.Notice}" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="{Binding OutlookNote, Converter={StaticResource EmptyToCollapsed}}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasTable, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Recipients" Style="{StaticResource Text.H2}" />
+                <StackPanel>
+                    <RadioButton IsChecked="{Binding FromColumn}" Margin="0,1">
+                        <DockPanel>
+                            <TextBlock Text="Email column in the data" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding Optional}" SelectedItem="{Binding EmailColumn}" MinWidth="150" />
+                        </DockPanel>
+                    </RadioButton>
+                    <RadioButton IsChecked="{Binding FromSheet}" Content="A recipients sheet (one row per value: email, CC, name)" Margin="0,1" />
+                </StackPanel>
+                <Grid Margin="22,4,0,0" Visibility="{Binding FromSheet, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="70" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" /><RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" /><RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" /><RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Sheet" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding Sheets}" SelectedItem="{Binding RecipientSheet}" />
+                    <TextBlock Grid.Row="2" Text="Value" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding RecipientColumns}" SelectedItem="{Binding RecipientKey}" ToolTip="The column with the same values as the data (e.g. Center)" />
+                    <TextBlock Grid.Row="4" Text="Email" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding RecipientColumns}" SelectedItem="{Binding RecipientEmail}" />
+                    <TextBlock Grid.Row="6" Text="CC" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding RecipientOptional}" SelectedItem="{Binding RecipientCc}" />
+                    <TextBlock Grid.Row="8" Text="Name" Style="{StaticResource Lbl}" />
+                    <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding RecipientOptional}" SelectedItem="{Binding RecipientName}" ToolTip="Used for {Name} in the text" />
+                </Grid>
+
+                <TextBlock Text="Email" Style="{StaticResource Group}" />
+                <DockPanel>
+                    <TextBlock Text="Subject" Style="{StaticResource Lbl}" Width="60" />
+                    <TextBox Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <TextBox Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" Margin="0,6,0,0" VerticalContentAlignment="Top" />
+                <TextBlock Text="Placeholders: {Value} {Name} {Rows} {Total} {Month} (last month) {Date} {Sheet} {Column}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                <CheckBox Content="Attach the rows as an Excel file" IsChecked="{Binding AttachExcel}" Margin="0,6,0,0" />
+                <CheckBox Content="Show the rows in the email as a table (first 50)" IsChecked="{Binding TableInBody}" Margin="0,2,0,0" />
+
+                <TextBlock Text="Delivery" Style="{StaticResource Group}" />
+                <StackPanel>
+                    <RadioButton IsChecked="{Binding OutDrafts}" Content="Outlook drafts (check and send them yourself)" IsEnabled="{Binding OutlookAvailable}" Margin="0,1" />
+                    <RadioButton IsChecked="{Binding OutOpen}" Content="Open each email in Outlook" IsEnabled="{Binding OutlookAvailable}" Margin="0,1" />
+                    <RadioButton IsChecked="{Binding OutSend}" Content="Send now through Outlook (asks first)" IsEnabled="{Binding OutlookAvailable}" Margin="0,1" />
+                    <RadioButton IsChecked="{Binding OutEml}" Content="Save .eml files in a folder" Margin="0,1" />
+                </StackPanel>
+                <StackPanel Margin="22,4,0,0" Visibility="{Binding OutEml, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource Button.Secondary}" Command="{Binding BrowseCommand}" Margin="6,0,0,0" />
+                        <TextBox Text="{Binding Folder, UpdateSourceTrigger=LostFocus}" />
+                    </DockPanel>
+                    <DockPanel Margin="0,4,0,0">
+                        <TextBlock Text="From" Style="{StaticResource Lbl}" Width="40" />
+                        <TextBox Text="{Binding From, UpdateSourceTrigger=LostFocus}" ToolTip="Your address (optional); your mail program may replace it" />
+                    </DockPanel>
+                </StackPanel>
+                <Button Content="Prepare emails" Style="{StaticResource Button.Secondary}" Command="{Binding PrepareCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Emails" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding Emails}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,3">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSend}" VerticalAlignment="Top" Margin="0,2,6,0" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Rows}" Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="8,0,0,0" />
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Text.Base}" TextWrapping="Wrap"><Run Text="{Binding Value, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding To, Mode=OneWay}" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                                        <TextBlock Text="{Binding Status}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="{Binding CreateText}" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding CreateCommand}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

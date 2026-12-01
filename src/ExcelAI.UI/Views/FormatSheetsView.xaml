@@ -1,0 +1,144 @@
+<UserControl x:Class="ExcelAI.UI.Views.FormatSheetsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Format many sheets" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Gives many reports one standard look: font, header style, number formats for amounts and dates, borders, column widths, frozen header and filter buttons. Values are never changed. Excel files in a folder can be formatted too; by default as copies." />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="10,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="None" Style="{StaticResource Button.Link}" Command="{Binding SelectNoneCommand}" Margin="10,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="All" Style="{StaticResource Button.Link}" Command="{Binding SelectAllCommand}" Margin="10,0,0,0" />
+                    <TextBlock Text="Sheets of this workbook" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                </DockPanel>
+                <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,4,0,0">
+                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Sheets}" Margin="6,2">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Margin="0,1">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Base}" TextTrimming="CharacterEllipsis" />
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                <CheckBox IsChecked="{Binding UseFolder}" Margin="0,8,0,0">
+                    <TextBlock Text="Also format every Excel file in a folder" Style="{StaticResource Text.Base}" FontWeight="SemiBold" />
+                </CheckBox>
+                <StackPanel Margin="22,4,0,0" Visibility="{Binding UseFolder, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Browse..." Style="{StaticResource Button.Secondary}" Command="{Binding BrowseCommand}" Margin="6,0,0,0" />
+                        <TextBox Text="{Binding Folder, UpdateSourceTrigger=LostFocus}" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding FilesText}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="{Binding FilesText, Converter={StaticResource EmptyToCollapsed}}" />
+                    <StackPanel Margin="0,4,0,0">
+                        <RadioButton IsChecked="{Binding Copies}" Content="Save formatted copies in a &quot;Formatted&quot; subfolder" Margin="0,1" />
+                        <RadioButton IsChecked="{Binding Overwrite}" Content="Save over the files themselves (asks first)" Margin="0,1" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Standard format" Style="{StaticResource Text.H2}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="70" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Font" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FontChoices}" SelectedItem="{Binding FontName}" />
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding SizeChoices}" SelectedItem="{Binding FontSize}" Margin="6,0,0,0" ToolTip="Font size" />
+                    <TextBlock Grid.Row="2" Text="Header" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding HeaderChoices}" SelectedItem="{Binding HeaderColour}" ToolTip="Header row: bold, with this fill (Excel Tables keep their own style)" />
+                </Grid>
+                <CheckBox Content="Wrap long header names" IsChecked="{Binding WrapHeader}" Margin="0,6,0,0" />
+
+                <CheckBox IsChecked="{Binding NumberFormats}" Margin="0,8,0,0">
+                    <TextBlock Text="Number formats by column type (IDs, codes, years and text stay as they are)" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <Grid Margin="22,4,0,0" Visibility="{Binding NumberFormats, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="78" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Amounts" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding AmountChoices}" SelectedItem="{Binding AmountFormat}" />
+                    <TextBlock Grid.Row="2" Text="Dates" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding DateChoices}" SelectedItem="{Binding DateFormat}" />
+                </Grid>
+                <DockPanel Margin="0,8,0,0">
+                    <CheckBox Content="Borders" IsChecked="{Binding Borders}" VerticalAlignment="Center" Width="100" />
+                    <ComboBox ItemsSource="{Binding BorderChoices}" SelectedItem="{Binding BorderStyle}" IsEnabled="{Binding Borders}" />
+                </DockPanel>
+                <DockPanel Margin="0,6,0,0">
+                    <CheckBox Content="Fit column widths, at most" IsChecked="{Binding AutoWidth}" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding MaxWidth, UpdateSourceTrigger=PropertyChanged}" Width="50" Margin="6,0,0,0" HorizontalAlignment="Left" IsEnabled="{Binding AutoWidth}" />
+                </DockPanel>
+                <CheckBox Content="Freeze the header row" IsChecked="{Binding FreezeHeader}" Margin="0,6,0,0" />
+                <CheckBox Content="Filter buttons on the header" IsChecked="{Binding AutoFilter}" Margin="0,2,0,0" />
+                <CheckBox Content="Hide gridlines" IsChecked="{Binding HideGridlines}" Margin="0,2,0,0" />
+                <Border Background="{StaticResource Bg.Info}" CornerRadius="6" Padding="8,6" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Info}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Apply standard format" Style="{StaticResource Button.Primary}" Command="{Binding ApplyCommand}" Margin="0,0,8,0" />
+                    <Button Content="Save as my standard" Style="{StaticResource Button.Secondary}" Command="{Binding SaveDefaultsCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Result" Style="{StaticResource Text.H2}" />
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="300"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}"
+                          AlternatingRowBackground="{StaticResource Brush.SurfaceAlt}" FontSize="11">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Bad}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="File" Binding="{Binding Workbook}" Width="Auto" />
+                        <DataGridTextColumn Header="Sheet" Binding="{Binding Sheet}" Width="*" />
+                        <DataGridTextColumn Header="Range" Binding="{Binding Range}" Width="Auto" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Installation helper shipped with the add-in (database initialisation, checks, optional local AI setup). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>ExcelAI.Setup</AssemblyName>
+    <RootNamespace>ExcelAI.Setup</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ExcelAI.Core\ExcelAI.Core.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Formulas\ExcelAI.Formulas.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.Storage\ExcelAI.Storage.csproj" />
+    <ProjectReference Include="..\..\src\ExcelAI.LocalAI\ExcelAI.LocalAI.csproj" />
+  </ItemGroup>
+</Project>

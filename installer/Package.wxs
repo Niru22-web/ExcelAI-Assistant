@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Excel AI Assistant - per-user Windows Installer package.
+
+  * Installs to %LOCALAPPDATA%\Programs\ExcelAIAssistant (no administrator rights, no reboot).
+  * Registers the VSTO add-in for the current user (HKCU\Software\Microsoft\Office\Excel\Addins) and adds a
+    VSTO trust (inclusion list) entry for the manifest signing key, so Excel loads it without a trust prompt.
+  * Works with 32- and 64-bit Office: the add-in is AnyCPU and both SQLite native builds (x86, x64) are installed.
+  * Initialises the local SQLite database after installation (ExcelAI.Setup.exe init-db).
+  * Optional feature: Start-menu shortcut to download a local AI model with Ollama.
+  * Uninstall from Settings > Apps. Personal data in %LOCALAPPDATA%\ExcelAI is kept; remove it with
+    "ExcelAI.Setup.exe purge" before uninstalling if required.
+  No internet access or cloud sign-in is used by the installer.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <?include Build.wxi ?>
+
+  <Package Name="Excel AI Assistant"
+           Manufacturer="ExcelAI"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="5E3B8F21-6C4D-4A7E-9B12-3F8D2C6A9E41"
+           Scope="perUser"
+           Compressed="yes"
+           Language="1033">
+    <SummaryInformation Description="Offline data-analysis assistant for Microsoft Excel" Manufacturer="ExcelAI" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPCOMMENTS" Value="Offline data-analysis assistant for Microsoft Excel. All processing runs on this computer." />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <!-- Prerequisites -->
+    <Property Id="NETRELEASE">
+      <RegistrySearch Id="NetRelease" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="NETRELEASE32">
+      <RegistrySearch Id="NetRelease32" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR (NETRELEASE &gt;= &quot;#528040&quot;) OR (NETRELEASE32 &gt;= &quot;#528040&quot;)"
+            Message="Excel AI Assistant needs Microsoft .NET Framework 4.8 or later. Install it from Windows Update and run this setup again." />
+
+    <Property Id="EXCELPATH64">
+      <RegistrySearch Id="Excel64" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="EXCELPATH32">
+      <RegistrySearch Id="Excel32" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe" Type="raw" Bitness="always32" />
+    </Property>
+    <Launch Condition="Installed OR EXCELPATH64 OR EXCELPATH32"
+            Message="Microsoft Excel 2013 or later (desktop, Windows) was not found. Install Excel and run this setup again." />
+
+    <!-- Layout -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="ExcelAIAssistant" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuDir" Name="Excel AI Assistant" />
+    </StandardDirectory>
+
+    <!-- All staged files except the setup helper (declared separately so the custom action can reference it). -->
+    <ComponentGroup Id="AddInFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)**">
+        <Exclude Files="$(var.StageDir)ExcelAI.Setup.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="SetupHelper" Directory="INSTALLFOLDER">
+      <File Id="SetupExeFile" Source="$(var.StageDir)ExcelAI.Setup.exe" KeyPath="yes" />
+    </Component>
+
+    <Component Id="Registration" Directory="INSTALLFOLDER" Guid="9A6E2C41-7D3B-4F18-A5E9-2C7B1D4F8E63">
+      <RegistryKey Root="HKCU" Key="Software\Microsoft\Office\Excel\Addins\ExcelAI.AddIn">
+        <RegistryValue Name="FriendlyName" Type="string" Value="Excel AI Assistant" />
+        <RegistryValue Name="Description" Type="string" Value="Offline data-analysis assistant: profiling, formulas, PivotTables, reports, dashboards, cleaning and AI chat." />
+        <RegistryValue Name="LoadBehavior" Type="integer" Value="3" />
+        <RegistryValue Name="Manifest" Type="string" Value="file:///[INSTALLFOLDER]ExcelAI.AddIn.vsto|vstolocal" KeyPath="yes" />
+      </RegistryKey>
+      <RegistryKey Root="HKCU" Key="Software\Microsoft\VSTO\Security\Inclusion\{3C9F1E7A-52B8-4D6C-8E0F-A1B2C3D4E5F6}">
+        <RegistryValue Name="Url" Type="string" Value="file:///[INSTALLFOLDER]ExcelAI.AddIn.vsto" />
+        <RegistryValue Name="PublicKey" Type="string" Value="$(var.PublicKey)" />
+      </RegistryKey>
+      <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+    </Component>
+
+    <Component Id="Shortcuts" Directory="MenuDir" Guid="B47D2E19-3A6C-4E85-9F21-6D8C3B5A7E40">
+      <Shortcut Id="CheckShortcut" Name="Excel AI Assistant - Check installation" Description="Checks prerequisites, the Excel registration, the database and the local AI server."
+                Target="[INSTALLFOLDER]ExcelAI.Setup.exe" Arguments="check" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="GuideShortcut" Name="Excel AI Assistant - User guide" Target="[INSTALLFOLDER]docs\USER_GUIDE.md" WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\ExcelAI\Installer" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="AiShortcut" Directory="MenuDir" Guid="E2A5C8F1-4B7D-4C69-8A30-5F1E9D2B6C87">
+      <Shortcut Id="SetupAiShortcut" Name="Excel AI Assistant - Set up local AI model" Description="Optional: download a local language model with Ollama and switch the AI chat to it."
+                Target="[INSTALLFOLDER]ExcelAI.Setup.exe" Arguments="setup-ai" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\ExcelAI\Installer" Name="AiShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="Excel AI Assistant" Description="The Excel add-in (ribbon tab and task pane), the local database and Start-menu shortcuts."
+             Level="1" AllowAbsent="no" Display="expand">
+      <ComponentGroupRef Id="AddInFiles" />
+      <ComponentRef Id="SetupHelper" />
+      <ComponentRef Id="Registration" />
+      <ComponentRef Id="Shortcuts" />
+      <Feature Id="LocalAI" Title="Local AI model setup shortcut (optional)"
+               Description="Adds a shortcut that downloads a local model with Ollama. The assistant works without it; nothing is downloaded during setup."
+               Level="1">
+        <ComponentRef Id="AiShortcut" />
+      </Feature>
+    </Feature>
+
+    <!-- Create/upgrade the SQLite database and load the formula library once the files are in place. -->
+    <CustomAction Id="InitDatabase" FileRef="SetupExeFile" ExeCommand="init-db --quiet" Execute="immediate" Return="ignore" Impersonate="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="InitDatabase" After="InstallFinalize" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+  </Package>
+</Wix>

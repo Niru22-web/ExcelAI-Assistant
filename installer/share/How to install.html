@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Excel AI Assistant - How to install</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;color:#1f2933;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.45}
+h1{color:#107c41;font-size:20pt;margin-bottom:4px}
+h2{color:#107c41;border-bottom:2px solid #107c41;padding-bottom:3px;margin-top:26px}
+.sub{color:#555;margin-top:0}
+.box{border:1px solid #dde3e8;border-radius:6px;padding:8px 14px;background:#f6f8fa}
+.warn{border-left:4px solid #c27c0e;background:#fff8e6;padding:8px 14px;border-radius:4px}
+code{background:#eef1f4;padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;font-size:10pt}
+td{padding:3px 14px 3px 0;vertical-align:top}
+li{margin:4px 0}
+</style>
+</head>
+<body>
+<h1>Excel AI Assistant</h1>
+<p class="sub">Version 0.9.18 &ndash; an Excel add-in that runs completely on your computer. Your data is never sent anywhere.</p>
+
+<h2>What is in this folder</h2>
+<table>
+<tr><td><b>ExcelAI-Assistant-0.9.18.0.msi</b></td><td>The installer</td></tr>
+<tr><td><b>How to install.html</b></td><td>This page</td></tr>
+<tr><td><b>SOP - how to use each tool.html</b></td><td>Step-by-step procedure for every tool (print it or keep it open)</td></tr>
+<tr><td><b>SHA256.txt</b></td><td>Checksum to confirm the installer was not changed on the way (optional)</td></tr>
+</table>
+
+<h2>You need</h2>
+<ul>
+<li>Windows 10 or 11</li>
+<li>Desktop Excel 2013 or later (Microsoft 365 recommended)</li>
+<li>No administrator rights and no internet connection are needed</li>
+</ul>
+
+<h2>Install (2 minutes)</h2>
+<ol>
+<li><b>Copy the whole folder</b> to your PC (e.g. Downloads) and unzip it if it came as a ZIP &ndash; do not run the installer from inside the ZIP.</li>
+<li><b>Close Excel.</b></li>
+<li>Double-click <b>ExcelAI-Assistant-0.9.18.0.msi</b>, then <b>Next</b> &rarr; accept &rarr; <b>Install</b> &rarr; <b>Finish</b>.</li>
+<li>Open Excel. A new <b>Excel AI</b> tab appears on the ribbon.</li>
+<li>Click <b>Excel AI &gt; SOP</b> to see how to use each tool.</li>
+</ol>
+
+<div class="warn">
+<b>If Windows shows &ldquo;Windows protected your PC&rdquo;:</b> click <b>More info</b> &rarr; <b>Run anyway</b>.
+The installer is signed with an internal certificate that Windows does not know yet; this message appears only when installing.
+If your PC does not show <i>Run anyway</i>, ask IT to install it for you.
+</div>
+
+<h2>If the Excel AI tab does not appear</h2>
+<ol>
+<li>Start menu &rarr; <b>Excel AI Assistant - Check installation</b>. Every line should say <b>OK</b>.</li>
+<li>In Excel: <b>File &gt; Options &gt; Add-ins</b> &rarr; Manage: <b>COM Add-ins</b> &rarr; <b>Go</b> &rarr; tick <b>Excel AI Assistant</b>.
+   If it is listed under Manage: <b>Disabled Items</b>, enable it there.</li>
+<li>Restart Excel.</li>
+</ol>
+
+<h2>Updating and removing</h2>
+<ul>
+<li><b>Update:</b> run the newer installer; the old version is replaced and your settings and saved rules are kept.</li>
+<li><b>Remove:</b> Windows Settings &gt; Apps &gt; Installed apps &gt; <b>Excel AI Assistant</b> &gt; Uninstall. Workbooks and reports you created are not affected.</li>
+</ul>
+
+<h2>Optional: AI chat with a local model</h2>
+<p>Every tool works without it. For freer wording in <b>AI Chat</b>, install Ollama (ollama.com), then run
+Start menu &rarr; <b>Excel AI Assistant - Set up local AI model</b> (downloads about 2 GB once). The model runs on your PC.</p>
+
+<h2>For IT (many PCs)</h2>
+<div class="box">
+Per-user install, run as the user (not SYSTEM): <code>msiexec /i ExcelAI-Assistant-0.9.18.0.msi /qn</code><br>
+Without the AI shortcut: <code>msiexec /i ExcelAI-Assistant-0.9.18.0.msi /qn ADDLOCAL=Main</code><br>
+Installs to <code>%LOCALAPPDATA%\Programs\ExcelAIAssistant</code>; settings in <code>%LOCALAPPDATA%\ExcelAI</code>.
+Check: <code>ExcelAI.Setup.exe check</code>.
+</div>
+</body>
+</html>

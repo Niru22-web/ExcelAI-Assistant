@@ -1,0 +1,172 @@
+<UserControl x:Class="ExcelAI.UI.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Text.Muted}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,6,0,2" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Shell.HasProfile, Converter={StaticResource InverseBoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Dashboard builder" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,10"
+                           Text="Analyze a dataset to get an interactive dashboard: KPI cards, trend, category, share and top-performer charts, with slicers that filter everything together." />
+                <Button Content="Analyze current selection" Style="{StaticResource Button.Primary}" Command="{Binding AnalyzeCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <!-- Designer -->
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasCurrent, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource Button.Icon}" Command="{Binding CloseCommand}" ToolTip="Close" VerticalAlignment="Top" />
+                    <TextBlock Text="Design the dashboard" Style="{StaticResource Text.H2}" />
+                </DockPanel>
+                <TextBlock Text="{Binding Why}" Style="{StaticResource Text.Muted}" />
+
+                <TextBlock Text="Title" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Measure (totals)" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding MeasureOptions}" SelectedItem="{Binding Measure}" />
+                        <TextBlock Text="Category chart" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding Category}" />
+                        <TextBlock Text="Share chart" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding DistributionOptions}" SelectedItem="{Binding Distribution}" />
+                        <TextBlock Text="Top performers" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding TopOptions}" SelectedItem="{Binding TopField}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Date (monthly trend)" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding DateOptions}" SelectedItem="{Binding DateColumn}" />
+                        <TextBlock Text="Category chart type" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding CategoryCharts}" SelectedItem="{Binding CategoryChart}" />
+                        <TextBlock Text="Share chart type" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding DistributionCharts}" SelectedItem="{Binding DistributionChart}" />
+                        <TextBlock Text="How many top performers" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding TopN, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Slicers (filters that apply to every card and chart)" Style="{StaticResource FieldLabel}" Margin="0,10,0,2" />
+                <ItemsControl ItemsSource="{Binding Slicers}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,2,12,2" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox Content="Date timeline" IsChecked="{Binding UseTimeline}" Margin="0,6,0,0" />
+                <CheckBox Content="Summary table with data bars" IsChecked="{Binding ShowSummaryTable}" Margin="0,4,0,8" />
+
+                <ItemsControl ItemsSource="{Binding Errors}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Error}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Error}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Preview -->
+                <TextBlock Text="PREVIEW (ALL DATA, NO FILTERS)" Style="{StaticResource Text.Section}" Visibility="{Binding Kpis.Count, Converter={StaticResource EmptyToCollapsed}}" />
+                <ItemsControl ItemsSource="{Binding Kpis}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Brush.AccentLight}" CornerRadius="6" Padding="9,6" Margin="0,0,6,6">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Title}" FontSize="15" Foreground="{StaticResource Brush.AccentDark}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Charts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Kind}" Style="{StaticResource Text.Muted}" FontSize="10.5" />
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" />
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding Bars}" Margin="0,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,1">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="92" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                        <Rectangle Height="9" Width="{Binding Width}" RadiusX="2" RadiusY="2" VerticalAlignment="Center">
+                                                            <Rectangle.Style>
+                                                                <Style TargetType="Rectangle">
+                                                                    <Setter Property="Fill" Value="{StaticResource Brush.Accent}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Negative}" Value="True">
+                                                                            <Setter Property="Fill" Value="{StaticResource Brush.Error}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Rectangle.Style>
+                                                        </Rectangle>
+                                                        <TextBlock Text="{Binding ValueText}" Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="5,0,0,0" TextWrapping="NoWrap" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding More}" Style="{StaticResource Text.Muted}" FontSize="10.5" Visibility="{Binding More, Converter={StaticResource EmptyToCollapsed}}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Warnings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" Margin="0,2,0,8"
+                           Text="Created as native PivotTables and PivotCharts on a new sheet. Your data is not changed; refresh with Data > Refresh All." />
+                <Button Content="Create dashboard on a new sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding CreateCommand}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Visibility="{Binding Shell.HasProfile, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="SUGGESTED DASHBOARD" Style="{StaticResource Text.Section}" />
+            <TextBlock Text="This dataset has no grouping or date columns to chart." Style="{StaticResource Text.Muted}" Margin="2,0,0,8"
+                       Visibility="{Binding Recommendations.Count, Converter={StaticResource EmptyToVisible}}" />
+            <ItemsControl ItemsSource="{Binding Recommendations}" ItemTemplate="{StaticResource RecommendationCard}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>
