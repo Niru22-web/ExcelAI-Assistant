@@ -26,6 +26,7 @@ its own, so it keeps the full height for the page):
 | Aging Analysis | Days overdue in buckets (Not due, 0-30, 31-60 ...) with totals per customer or center |
 | Text Extraction | UTR, invoice and cheque numbers, GSTIN, PAN, dates, amounts... out of a narration into new columns |
 | Budget vs Actual | Variance, variance %, budget used and over / under budget per account head for a period |
+| Forecast | The next months (or weeks, quarters, years) from history, per Center if wanted; the most accurate method is picked |
 | Filter Records | Records meeting several conditions, copied to a new sheet or marked Yes / No |
 | Format Sheets | One standard format for many sheets of the workbook or every Excel file in a folder |
 | Payroll | Salary, PF, ESIC, professional tax, TDS, net pay and employer cost for the month |
@@ -407,6 +408,27 @@ particulars or remarks column into new columns. It uses rules that run on this c
    the variance table (unfavourable lines first) with a budget-vs-actual chart of the 10 largest lines, the
    month-wise totals with year-to-date figures and a filterable month-by-line table.
 
+## Forecast
+
+**Excel AI > Forecast** predicts the next periods of an amount (sales, collections, patients, expenses) from its history.
+
+1. **Sheet**, then the **date column** and the **value column** (suggested from the data). Optionally **one forecast
+   per** a column such as *Center*: each value gets its own forecast and the total is forecast too.
+2. **Values per period**: *add up* (sales, cost, count of bills) or *average* (rate, price, balance).
+3. **Period**: *Auto* picks month, quarter, year, week or day from how the dates are spread; **Forecast ahead**: how
+   many periods (default 6). **Method**: *Auto (most accurate)* or one method chosen by you.
+4. **Leave out an incomplete last period** (on by default): a month with data only up to the 9th would pull the
+   forecast down, so it is left out and the forecast starts from it.
+5. **Preview** tries every method on the latest periods it held back - moving average, linear trend, exponential
+   smoothing, trend smoothing (Holt) and seasonal (Holt-Winters, needs two full years of months) - and uses the one
+   with the smallest error. The table **Methods compared** shows each method's accuracy. The result shows the forecast
+   with a **low-high range** (about 80% of outcomes fall inside it) and a chart.
+6. **Create forecast sheet** writes the summary, the methods compared, history and forecast with the range, a line
+   chart and, per group, each value's forecast in a filterable table. Nothing else in the workbook changes.
+
+A forecast continues the pattern of the past; it cannot know about price changes, new branches or one-off events.
+At least 4 periods of history are needed.
+
 ## Filter records (multi-condition)
 
 **Excel AI > Filter Records** picks the records that meet several business rules at once.
@@ -585,6 +607,20 @@ Open **AI Chat** on the ribbon and type a request, for example:
 * "Show rows where amount is above 50000" - matching rows and a FILTER formula.
 * "Write a formula for the average amount by department" / "Explain this formula" (uses the active cell).
 * "Create a monthly summary report", "Create a dashboard using this dataset", "Clean the data" - opens the preview.
+* "Monthly trend of revenue", "month-on-month growth for Pune", "quarterly amount by center" - totals per period with
+  change and change %, the highest and lowest period, the latest period against the one before (and the same period
+  last year) and whether the trend is rising or falling; per center, which grew most and least.
+* "Compare revenue this month vs last month", "2025 vs 2026 by center", "Q1 2026 vs Q2 2026", "March vs April",
+  "FY 2025-26 vs FY 2024-25" - each period, the change and %, the biggest rise and fall per group. "This month" and
+  "last year" are counted from the newest date in the data; a period that is not complete yet is pointed out.
+* "Which center has the highest revenue?", "which department has the lowest sales", "bottom 3 centers" - the answer
+  first with its share of the total, then the ranking.
+* "Forecast revenue for the next 6 months", "predict the number of bills next quarter", "forecast amount center wise
+  for 2027" - the same forecast as the Forecast page, with the range, the methods tried and **Create forecast sheet**.
+
+**Follow-up questions.** After an answer, a few words change it: "now only for Mumbai", "what about Delhi?",
+"same by month", "same by department", "top 3", "what about the average?", "forecast it", "same without filter".
+Each answer also suggests questions to ask next; click one to ask it.
 
 Every answer says how it was understood ("built-in rules" or the local model). Numbers are always calculated by the
 assistant from your data. Nothing in the workbook changes until you press a button such as Insert or Create.

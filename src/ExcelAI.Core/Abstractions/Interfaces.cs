@@ -87,6 +87,8 @@ namespace ExcelAI.Core.Abstractions
 
         /// <summary>Writes budget vs actual (variance per group, chart, month-wise) to a new worksheet.</summary>
         OperationResult WriteBudget(BudgetResult result);
+        /// <summary>Writes a forecast (summary, methods compared, history and forecast with a chart, per-group tables) to a new sheet.</summary>
+        OperationResult WriteForecast(ForecastResult result);
 
         /// <summary>Copies the records that meet a filter to a new sheet, or marks them Yes/No in a new column.</summary>
         OperationResult WriteFilter(FilterResult result);

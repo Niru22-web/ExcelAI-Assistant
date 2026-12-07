@@ -28,7 +28,7 @@ One SOP per tool, grouped by the module (ribbon group) of the Excel AI tab. The 
 ### AI Chat
 
 **Open:** Excel AI > AI Chat  
-**Purpose:** Ask questions about the data in plain language: totals, X-wise summaries, duplicates, matching rows, formulas.
+**Purpose:** Ask questions about the data in plain language: totals, X-wise summaries, which X is highest, monthly trends and growth, this month vs last month, forecasts, duplicates, matching rows, formulas.
 
 **Before you start**
 
@@ -39,8 +39,10 @@ One SOP per tool, grouped by the module (ribbon group) of the Excel AI tab. The 
 
 1. Click Excel AI > AI Chat.
 2. Type the request, e.g. "Show me center-wise revenue" or "Total amount for Pune where status is Paid in March 2025".
-3. Read how the request was understood (built-in rules or the local model) and check the numbers.
-4. Use the buttons on the answer: Preview as PivotTable, Select rows, Insert formula, or open the report / dashboard preview.
+3. Or ask about time: "Monthly trend of revenue", "Compare revenue this month vs last month by center", "Forecast revenue for the next 6 months".
+4. Read how the request was understood (built-in rules or the local model) and check the numbers.
+5. Follow up in a few words ("now only for Mumbai", "same by month", "top 3", "forecast it") or click a question under Ask next.
+6. Use the buttons on the answer: Preview as PivotTable, Select rows, Insert formula, Create forecast sheet, or open the report / dashboard preview.
 
 **Result:** An answer with the figures, the rows counted and the Excel formula; the workbook changes only when you press Insert or Create.
 
@@ -74,6 +76,33 @@ One SOP per tool, grouped by the module (ribbon group) of the Excel AI tab. The 
 
 - Re-analyze after changing the data; an unchanged range reuses the earlier result.
 - If insights show text numbers or spelling variants, run Data Cleaning first.
+
+### Forecast
+
+**Open:** Excel AI > Forecast  
+**Purpose:** Forecast a value (sales, collections, expenses, quantity) for the coming periods from its history, in total or per center / product, with a low-high range.
+
+**Before you start**
+
+- A sheet with a date column and a value column: one row per transaction or one row per month.
+- At least 4 periods of history; 2 full years for a seasonal pattern.
+
+**Steps**
+
+1. Click Excel AI > Forecast (or ask the chat, e.g. "forecast sales for the next 6 months").
+2. Choose the sheet; check the suggested Date and Value columns. Optionally choose Per (e.g. Center) for one forecast per center.
+3. Choose whether the values are added up (sales, expenses) or averaged (prices, rates) per period.
+4. Enter the periods ahead and the period (Auto picks months for most data). Keep Method on Auto.
+5. Click Forecast; read the method used, its accuracy, the chart and the table.
+6. Click Create forecast sheet.
+
+**Result:** A sheet with the summary, the methods compared, history and forecast with low / high and a chart, and per-group tables.
+
+**Checks and tips**
+
+- Accuracy is measured on the last part of your own history that the methods did not see.
+- An incomplete last month is left out (the result says so); untick the option to keep it.
+- A one-off spike or a change of business pattern is not predicted; read the range, not just the forecast.
 
 ## Build module
 

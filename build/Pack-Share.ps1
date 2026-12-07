@@ -1,5 +1,5 @@
 # Builds a share-ready ZIP: installer, install guide, SOPs and checksum.
-# Usage: .\build\Pack-Share.ps1 [-Version 0.9.18.0]
+# Usage: .\build\Pack-Share.ps1 [-Version 0.9.24.0]
 param([string]$Version)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

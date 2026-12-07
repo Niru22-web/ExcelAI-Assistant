@@ -312,6 +312,48 @@ namespace ExcelAI.UIPreview
                 + " | create=" + ((System.Windows.Input.ICommand)bv.CreateCommand).CanExecute(null));
             Render(shell10, Page.Budget, Path.Combine(outDir, "28-budget-result.png"), skipNavigate: true);
 
+            // Forecast: per center, auto method.
+            var shellF = new ShellViewModel(services);
+            shellF.Navigate(Page.Forecast);
+            var fc = shellF.Forecast;
+            fc.Sheet = "Sales History";
+            t0 = DateTime.Now;
+            while ((!fc.HasTable || fc.Sheet != "Sales History") && DateTime.Now - t0 < TimeSpan.FromSeconds(10)) Pump();
+            Console.WriteLine($"forecast setup: date={fc.DateColumn} value={fc.ValueColumn} group={fc.GroupColumn} ready={fc.IsReady} | {fc.LoadedText}");
+            fc.GroupColumn = "Center";
+            Render(shellF, Page.Forecast, Path.Combine(outDir, "50-forecast-setup.png"), skipNavigate: true);
+            ((System.Windows.Input.ICommand)fc.PreviewCommand).Execute(null);
+            t0 = DateTime.Now;
+            while (!fc.HasResult && DateTime.Now - t0 < TimeSpan.FromSeconds(10)) Pump();
+            Console.WriteLine("forecast result: " + fc.ResultText + " | series " + string.Join(",", fc.SeriesNames) + " | methods " + string.Join("; ", fc.Methods.Select(m => m.Method + " " + m.Accuracy + " " + m.Result)) + " | rows " + fc.Rows.Count + " | " + string.Join(" | ", fc.Warnings) + " | banner=" + shellF.BannerText);
+            Render(shellF, Page.Forecast, Path.Combine(outDir, "51-forecast-result.png"), skipNavigate: true);
+
+            // Chat: trend, follow-up, comparison, which-highest, forecast.
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());   // as in Excel: continuations return to the UI thread
+            var shellC = new ShellViewModel(services);
+            shellC.SetAnalysis(profile, recs, snapshot);
+            shellC.Navigate(Page.Chat);
+            void AskChat(string q)
+            {
+                int before = shellC.Chat.Messages.Count;
+                shellC.Chat.Input = q;
+                ((System.Windows.Input.ICommand)shellC.Chat.SendCommand).Execute(null);
+                var t1 = DateTime.Now;
+                while ((shellC.IsBusy || shellC.Chat.Messages.Count < before + 2) && DateTime.Now - t1 < TimeSpan.FromSeconds(20)) Pump();
+                var r = shellC.Chat.Messages[0];
+                Console.WriteLine("CHAT> " + q + "\n" + r.Text + "\n  [" + r.Caption + "] suggestions: " + string.Join(" / ", r.Suggestions) + " | buttons: " + string.Join(" / ", r.Buttons.Select(b => b.Label)) + " | table rows: " + (r.Table?.Count ?? 0));
+            }
+            AskChat("Monthly trend of amount");
+            AskChat("now only for Pune");
+            Render(shellC, Page.Chat, Path.Combine(outDir, "52-chat-trend.png"), skipNavigate: true);
+            AskChat("Compare amount this month vs last month by center");
+            AskChat("which center has the highest amount?");
+            Render(shellC, Page.Chat, Path.Combine(outDir, "53-chat-compare.png"), skipNavigate: true);
+            AskChat("Forecast amount for the next 6 months");
+            Render(shellC, Page.Chat, Path.Combine(outDir, "54-chat-forecast.png"), skipNavigate: true);
+            AskChat("same by center");
+            AskChat("what about the average?");
+
             // Filter records.
             var shell11 = new ShellViewModel(services);
             shell11.Navigate(Page.Filter);
@@ -515,7 +557,7 @@ namespace ExcelAI.UIPreview
         public OperationResult CreateDashboard(DataRegion source, DashboardSpec spec) => OperationResult.Fail("Preview host is not connected to Excel.");
         public OperationResult ApplyCleaning(CleaningPlan plan) => OperationResult.Fail("Preview host is not connected to Excel.");
         public OperationResult SelectBlankCells(DataRegion region) => OperationResult.Fail("Preview host is not connected to Excel.");
-        public IReadOnlyList<string> GetSheetNames() => new[] { "Data", "Jan", "Feb", "Mar", "FIN 14", "Bank 14", "Rules", "Receivables", "Bank Stmt", "Ledger", "Purchase Register", "GSTR-2B", "Expenses", "Budget FY27", "Salary", "Center Contacts", "Bills", "Rates", "Stock Book", "Physical Count" };
+        public IReadOnlyList<string> GetSheetNames() => new[] { "Data", "Jan", "Feb", "Mar", "FIN 14", "Bank 14", "Rules", "Receivables", "Bank Stmt", "Ledger", "Purchase Register", "GSTR-2B", "Expenses", "Budget FY27", "Salary", "Center Contacts", "Bills", "Rates", "Stock Book", "Physical Count", "Sales History" };
         public SourceTable ReadSheetTable(string sheetName)
         {
             SourceTable Make(string[] h, object[][] rows)
@@ -578,6 +620,25 @@ namespace ExcelAI.UIPreview
                         r++;
                     }
                 return ex;
+            }
+            if (sheetName == "Sales History")
+            {
+                // 30 months (Apr-2024 to Sep-2026) of a seasonal pattern on a trend, for 3 centers, two bills a month each.
+                double[] season = { 0.9, 0.95, 1.0, 1.05, 1.0, 1.1, 1.3, 1.25, 1.0, 0.9, 0.85, 1.2 };
+                var hist = new List<object[]>();
+                string[] centers = { "Pune", "Mumbai", "Goa" };
+                double[] size = { 50000, 80000, 20000 };
+                for (int m = 0; m < 30; m++)
+                    for (int c = 0; c < 3; c++)
+                    {
+                        var month = new DateTime(2024, 4, 1).AddMonths(m);
+                        double v = size[c] * season[m % 12] * (1 + 0.015 * m) * (1 + 0.03 * Math.Sin(m * 1.7 + c));
+                        hist.Add(new object[] { new DateTime(month.Year, month.Month, 6).ToOADate(), centers[c], "Bill " + m + c + "A", Math.Round(v * 0.45, 2) });
+                        hist.Add(new object[] { new DateTime(month.Year, month.Month, 27).ToOADate(), centers[c], "Bill " + m + c + "B", Math.Round(v * 0.55, 2) });
+                    }
+                var sales = Make(new[] { "Bill Date", "Center", "Bill No", "Net Amount" }, hist.ToArray());
+                sales.NumberFormats = new[] { "dd-mm-yyyy", "General", "General", "#,##0.00" };
+                return sales;
             }
             if (sheetName == "Budget FY27")
             {
@@ -745,6 +806,7 @@ namespace ExcelAI.UIPreview
         public OperationResult WriteBankReco(BankMatchResult result) => OperationResult.Fail("Preview host is not connected to Excel.");
         public OperationResult WriteGstReco(GstResult result) => OperationResult.Fail("Preview host is not connected to Excel.");
         public OperationResult WriteBudget(BudgetResult result) => OperationResult.Fail("Preview host is not connected to Excel.");
+        public OperationResult WriteForecast(ForecastResult result) => OperationResult.Fail("Preview host is not connected to Excel.");
         public OperationResult WriteFilter(FilterResult result) => OperationResult.Fail("Preview host is not connected to Excel.");
         public OperationResult WritePayroll(PayrollResult result) => OperationResult.Fail("Preview host is not connected to Excel.");
         private bool _audit;

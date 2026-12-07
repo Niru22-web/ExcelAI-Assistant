@@ -19,13 +19,13 @@ Double-click `ExcelAI-Assistant-<version>.msi` and follow the steps. The optiona
 Silent installation (for example from a deployment tool, run as the user):
 
 ```powershell
-msiexec /i ExcelAI-Assistant-0.9.18.0.msi /qn
+msiexec /i ExcelAI-Assistant-0.9.24.0.msi /qn
 ```
 
 Leave out the optional AI shortcut:
 
 ```powershell
-msiexec /i ExcelAI-Assistant-0.9.18.0.msi /qn ADDLOCAL=Main
+msiexec /i ExcelAI-Assistant-0.9.24.0.msi /qn ADDLOCAL=Main
 ```
 
 What the installer does:
@@ -59,7 +59,7 @@ Install the newer MSI over the existing one; the old version is removed automati
 
 ## Uninstall
 
-Settings > Apps > Installed apps > Excel AI Assistant > Uninstall (or `msiexec /x ExcelAI-Assistant-0.9.18.0.msi /qn`).
+Settings > Apps > Installed apps > Excel AI Assistant > Uninstall (or `msiexec /x ExcelAI-Assistant-0.9.24.0.msi /qn`).
 This removes the program, the Excel registration, the trust entry and the shortcuts. Your settings, history and
 logs in `%LOCALAPPDATA%\ExcelAI` are kept; delete them first with `ExcelAI.Setup.exe purge` if you want.
 Workbooks, reports and dashboards you created are ordinary Excel files and are not affected.

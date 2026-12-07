@@ -12,7 +12,18 @@ namespace ExcelAI.LocalAI
     public enum ActionType
     {
         Help, Analyze, Calculate, Summarize, FilterRows, FindDuplicates, FindIdsWithValues,
-        GenerateFormula, ExplainFormula, CreatePivot, CreateReport, CreateDashboard, CleanData
+        GenerateFormula, ExplainFormula, CreatePivot, CreateReport, CreateDashboard, CleanData,
+        Forecast, Trend, ComparePeriods
+    }
+
+    /// <summary>A calendar period such as 2025, 2025-03, 2025-Q2 or FY2025 (April 2025 to March 2026).</summary>
+    public sealed class PeriodRange
+    {
+        public string Label { get; set; }
+        public DateTime From { get; set; }
+        /// <summary>Exclusive end.</summary>
+        public DateTime To { get; set; }
+        public override string ToString() => Label;
     }
 
     public sealed class ActionCondition
@@ -43,6 +54,20 @@ namespace ExcelAI.LocalAI
         public string Request { get; set; }
         public string Message { get; set; }
         public int? TopN { get; set; }
+        /// <summary>day | week | month | quarter | year (Forecast, Trend).</summary>
+        public string Period { get; set; }
+        /// <summary>Periods ahead (Forecast).</summary>
+        public int? Horizon { get; set; }
+        /// <summary>asc = smallest first (lowest / bottom), else largest first.</summary>
+        public string Order { get; set; }
+
+        public AssistantAction Clone()
+        {
+            var c = (AssistantAction)MemberwiseClone();
+            c.Conditions = Conditions.Select(x => new ActionCondition { Column = x.Column, Op = x.Op, Value = x.Value }).ToList();
+            c.Values = Values.ToList();
+            return c;
+        }
     }
 
     /// <summary>A checked action with resolved columns and typed conditions.</summary>
@@ -62,6 +87,12 @@ namespace ExcelAI.LocalAI
         public string Request { get; set; }
         public string Message { get; set; }
         public int TopN { get; set; }
+        public bool Ascending { get; set; }
+        public ForecastPeriod Period { get; set; } = ForecastPeriod.Month;
+        public int Horizon { get; set; } = 6;
+        public List<PeriodRange> Ranges { get; } = new List<PeriodRange>();
+
+        private string Of => Aggregation == Aggregation.Count && Measure == null ? "Number of rows" : $"{Aggregation} of {(Measure?.Name ?? "rows")}";
 
         /// <summary>Plain-language restatement shown to the user before results.</summary>
         public string Describe()
@@ -70,7 +101,10 @@ namespace ExcelAI.LocalAI
             switch (Type)
             {
                 case ActionType.Calculate: return $"{Aggregation} of {(Measure?.Name ?? "rows")}{conds}";
-                case ActionType.Summarize: return $"{Aggregation} of {(Measure?.Name ?? "rows")} by {GroupBy?.Name}{conds}";
+                case ActionType.Summarize: return $"{Aggregation} of {(Measure?.Name ?? "rows")} by {GroupBy?.Name}{conds}" + (TopN > 0 ? $" ({(Ascending ? "lowest" : "highest")} {TopN})" : string.Empty);
+                case ActionType.Forecast: return $"Forecast of {(Aggregation == Aggregation.Count ? "the number of rows" : Measure?.Name)} for the next {Horizon} {ForecastResult.Plural(Period, Horizon)}" + (GroupBy != null ? $" per {GroupBy.Name}" : string.Empty) + conds;
+                case ActionType.Trend: return $"{Of} by {ForecastResult.Plural(Period, 1)}{conds}";
+                case ActionType.ComparePeriods: return $"{Of}: {string.Join(" vs ", Ranges.Select(r => r.Label))}" + (GroupBy != null ? $" by {GroupBy.Name}" : string.Empty) + conds;
                 case ActionType.FilterRows: return "Rows" + conds;
                 case ActionType.FindDuplicates: return $"Duplicate values in {Column?.Name}";
                 case ActionType.FindIdsWithValues: return $"{Column?.Name} values that have {string.Join(" and ", Values.Select(v => "\"" + v + "\""))} in {Columns2?.Name}";
@@ -85,7 +119,7 @@ namespace ExcelAI.LocalAI
             }
         }
 
-        internal static string DescribeCondition(Condition c)
+        public static string DescribeCondition(Condition c)
         {
             string v = c.Value is DateTime d ? d.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) : Convert.ToString(c.Value, CultureInfo.CurrentCulture);
             string op = c.Operator switch
@@ -137,6 +171,15 @@ namespace ExcelAI.LocalAI
 
             v.Aggregation = ParseAggregation(a.Aggregation);
             v.TopN = a.TopN.HasValue ? Math.Max(1, Math.Min(1000, a.TopN.Value)) : 0;   // 0 = not specified
+            v.Ascending = string.Equals(a.Order, "asc", StringComparison.OrdinalIgnoreCase) || string.Equals(a.Order, "ascending", StringComparison.OrdinalIgnoreCase);
+            v.Period = ParsePeriod(a.Period) ?? (type == ActionType.Forecast ? ForecastPeriod.Auto : ForecastPeriod.Month);
+            ColumnProfile DateCol()
+            {
+                var d = Col(a.Date, "date", false) ?? profile.Columns.Where(c => c.Role == ColumnRole.Date).OrderByDescending(c => c.NonBlankCount).FirstOrDefault();
+                if (d == null) errors.Add("This data has no date column, so it cannot be followed over time.");
+                else if (d.Role != ColumnRole.Date && d.DataType != ColumnDataType.Date) errors.Add($"\"{d.Name}\" does not hold dates.");
+                return d;
+            }
             switch (type)
             {
                 case ActionType.Calculate:
@@ -165,6 +208,31 @@ namespace ExcelAI.LocalAI
                     break;
                 case ActionType.GenerateFormula:
                     if (string.IsNullOrWhiteSpace(v.Request)) errors.Add("Describe the formula you need.");
+                    break;
+                case ActionType.Forecast:
+                case ActionType.Trend:
+                case ActionType.ComparePeriods:
+                    v.Date = DateCol();
+                    v.Measure = Col(a.Measure, "numeric", false);
+                    if (v.Measure == null && v.Aggregation != Aggregation.Count)
+                    {
+                        if (!string.IsNullOrWhiteSpace(a.Measure)) break;
+                        v.Measure = PrimaryMeasure(profile);
+                        if (v.Measure == null) v.Aggregation = Aggregation.Count;
+                    }
+                    if (type == ActionType.Forecast && v.Aggregation != Aggregation.Count && v.Aggregation != Aggregation.Average) v.Aggregation = Aggregation.Sum;
+                    v.GroupBy = Col(a.GroupBy, "grouping", false);
+                    if (v.GroupBy != null && v.GroupBy == v.Date) v.GroupBy = null;
+                    v.Horizon = a.Horizon.HasValue ? Math.Max(1, Math.Min(60, a.Horizon.Value)) : 6;
+                    if (type == ActionType.ComparePeriods)
+                    {
+                        foreach (var x in a.Values.Where(x => !string.IsNullOrWhiteSpace(x)).Take(4))
+                        {
+                            if (TryPeriodRange(x, out var range)) v.Ranges.Add(range);
+                            else errors.Add($"\"{x}\" is not a period I can read (use 2025, 2025-03, 2025-Q1 or FY2025).");
+                        }
+                        if (v.Ranges.Count < 2 && errors.Count == 0) errors.Add("Name two periods to compare, e.g. 2025 vs 2026 or Jan 2026 vs Feb 2026.");
+                    }
                     break;
                 case ActionType.CreateReport:
                     if (!string.IsNullOrWhiteSpace(a.Report))
@@ -199,6 +267,50 @@ namespace ExcelAI.LocalAI
                 if (TextUtil.Compact(t.ToString()) == k) { type = t; return true; }
             return false;
         }
+
+        public static ForecastPeriod? ParsePeriod(string s)
+        {
+            var k = TextUtil.Compact(s ?? string.Empty);
+            if (k == "auto") return ForecastPeriod.Auto;
+            if (k.StartsWith("day") || k == "daily") return ForecastPeriod.Day;
+            if (k.StartsWith("week")) return ForecastPeriod.Week;
+            if (k.StartsWith("quarter")) return ForecastPeriod.Quarter;
+            if (k.StartsWith("year") || k == "annual" || k == "annually") return ForecastPeriod.Year;
+            if (k.StartsWith("month")) return ForecastPeriod.Month;
+            return null;
+        }
+
+        /// <summary>2025 | 2025-03 | 2025-Q2 | FY2025 (Apr 2025 - Mar 2026) | 2025-03-15 | Mar 2025.</summary>
+        public static bool TryPeriodRange(string s, out PeriodRange range)
+        {
+            range = null;
+            s = (s ?? string.Empty).Trim();
+            var m = System.Text.RegularExpressions.Regex.Match(s, @"^(\d{4})-?Q([1-4])$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success)
+            {
+                var from = new DateTime(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), (int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) - 1) * 3 + 1, 1);
+                range = new PeriodRange { Label = $"Q{m.Groups[2].Value} {m.Groups[1].Value}", From = from, To = from.AddMonths(3) };
+                return true;
+            }
+            m = System.Text.RegularExpressions.Regex.Match(s, @"^FY\s*(\d{4})$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success)
+            {
+                int y = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                range = new PeriodRange { Label = $"FY {y}-{(y + 1) % 100:00}", From = new DateTime(y, 4, 1), To = new DateTime(y + 1, 4, 1) };
+                return true;
+            }
+            if (!TryDate(s, out var d, out int span)) return false;
+            var to = span == 2 ? d.AddYears(1) : span == 1 ? d.AddMonths(1) : d.AddDays(1);
+            string label = span == 2 ? d.Year.ToString(CultureInfo.InvariantCulture) : span == 1 ? d.ToString("MMM yyyy", CultureInfo.InvariantCulture) : d.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
+            range = new PeriodRange { Label = label, From = d, To = to };
+            return true;
+        }
+
+        /// <summary>The main amount column: revenue / amount first, never a price or an ID.</summary>
+        public static ColumnProfile PrimaryMeasure(DatasetProfile p) =>
+            p.Columns.Where(c => c.Role == ColumnRole.Measure && c.DataType == ColumnDataType.Number && c.Tag != SemanticTag.Price)
+                .OrderByDescending(c => c.Tag == SemanticTag.Revenue ? 6 : c.Tag == SemanticTag.Amount ? 5 : c.Tag == SemanticTag.Expense || c.Tag == SemanticTag.Salary ? 4 : c.Tag == SemanticTag.Quantity ? 3 : 2)
+                .ThenByDescending(c => c.NumberCount).FirstOrDefault();
 
         public static Aggregation ParseAggregation(string s) => TextUtil.Compact(s ?? string.Empty) switch
         {

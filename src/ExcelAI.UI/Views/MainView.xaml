@@ -24,6 +24,7 @@
             <DataTemplate DataType="{x:Type vm:AgingViewModel}"><v:AgingView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ExtractViewModel}"><v:ExtractView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:BudgetViewModel}"><v:BudgetView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ForecastViewModel}"><v:ForecastView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:FilterViewModel}"><v:FilterView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:FormatSheetsViewModel}"><v:FormatSheetsView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PayrollViewModel}"><v:PayrollView /></DataTemplate>

@@ -54,6 +54,7 @@ namespace ExcelAI.AddIn
         string BankReconcile(string sheetA, string sheetB, string sideA, string sideB, string options);
         string GstReconcile(string sheetA, string sheetB, string sideA, string sideB, string options);
         string BudgetVsActual(string actualSheet, string budgetSheet, string options);
+        string Forecast(string sheet, string options);
         string FilterRecords(string sheet, string conditions, string options);
         string FormatStandard(string sheets, string folder, string options);
         string Payroll(string sheet, string options);
@@ -379,6 +380,31 @@ namespace ExcelAI.AddIn
         /// Budget vs actual with the suggested columns, overridden by options: groups=ColA=ColB|ColA2=ColB2, amount=, date=,
         /// layout=single|months|rows, budget=, month=, from=yyyy-MM, to=yyyy-MM, nature=income|expense, threshold=5, write=0.
         /// </summary>
+        /// <summary>Forecast. Options: date=, value=, group=, period=day|week|month|quarter|year, horizon=6, avg=1, model=auto|ma|linear|ses|holt|seasonal, keeplast=1, write=0.</summary>
+        public string Forecast(string sheet, string options) => Run(() =>
+        {
+            var opts = Options(options);
+            string Opt(string k) => opts.TryGetValue(k, out var v) ? v : null;
+            var host = _addIn.Services.Host;
+            var t = host.ReadSheetTable(sheet);
+            var spec = new ForecastSpec { DateColumn = Opt("date"), ValueColumn = Opt("value"), GroupColumn = Opt("group"), Sum = Opt("avg") != "1", SkipPartialLast = Opt("keeplast") != "1" };
+            if (Opt("horizon") != null) spec.Horizon = int.Parse(Opt("horizon"), CultureInfo.InvariantCulture);
+            if (Opt("period") != null) spec.Period = (ForecastPeriod)Enum.Parse(typeof(ForecastPeriod), Opt("period"), true);
+            spec.Model = (Opt("model") ?? "auto").ToLowerInvariant() switch
+            {
+                "ma" => ForecastModel.MovingAverage, "linear" => ForecastModel.LinearTrend, "ses" => ForecastModel.ExponentialSmoothing,
+                "holt" => ForecastModel.HoltTrend, "seasonal" => ForecastModel.Seasonal, _ => ForecastModel.Auto
+            };
+            var r = Analysis.Forecaster.Run(t, spec);
+            OperationResult written = null;
+            if (Opt("write") != "0") written = host.WriteForecast(r);
+            string N(double v) => Math.Round(v, 2).ToString(CultureInfo.InvariantCulture);
+            return Json.Obj(("ok", written?.Success ?? true), ("message", written?.Message), ("sheet", written?.SheetName), ("error", written != null && !written.Success ? written.Message : null),
+                ("period", r.Period.ToString()), ("model", r.Main.Model.ToString()), ("history", r.Main.Actual.Count),
+                ("forecast", r.Main.Forecast.Select(N).ToList()), ("low", r.Main.Low.Select(N).ToList()), ("high", r.Main.High.Select(N).ToList()),
+                ("series", r.Series.Select(s => $"{s.Name}|{s.Model}|{(s.Error == null ? N(s.ForecastTotal) : "error")}").ToList()), ("warnings", r.Warnings));
+        });
+
         public string BudgetVsActual(string actualSheet, string budgetSheet, string options) => Run(() =>
         {
             var opts = Options(options);

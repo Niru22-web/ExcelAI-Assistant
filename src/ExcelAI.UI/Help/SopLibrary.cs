@@ -66,12 +66,14 @@ namespace ExcelAI.UI.Help
             new Sop
             {
                 Id = "chat", Module = "Analyze", Title = "AI Chat", Ribbon = "Excel AI > AI Chat", Page = Page.Chat,
-                Purpose = "Ask questions about the data in plain language: totals, X-wise summaries, duplicates, matching rows, formulas.",
+                Purpose = "Ask questions about the data in plain language: totals, X-wise summaries, which X is highest, monthly trends and growth, this month vs last month, forecasts, duplicates, matching rows, formulas.",
                 Before = L("Click a cell inside the data (one header row).", "Optional: a local AI model under Settings > Local AI. Without it, built-in rules answer."),
                 Steps = L("Click Excel AI > AI Chat.",
                           "Type the request, e.g. \"Show me center-wise revenue\" or \"Total amount for Pune where status is Paid in March 2025\".",
+                          "Or ask about time: \"Monthly trend of revenue\", \"Compare revenue this month vs last month by center\", \"Forecast revenue for the next 6 months\".",
                           "Read how the request was understood (built-in rules or the local model) and check the numbers.",
-                          "Use the buttons on the answer: Preview as PivotTable, Select rows, Insert formula, or open the report / dashboard preview."),
+                          "Follow up in a few words (\"now only for Mumbai\", \"same by month\", \"top 3\", \"forecast it\") or click a question under Ask next.",
+                          "Use the buttons on the answer: Preview as PivotTable, Select rows, Insert formula, Create forecast sheet, or open the report / dashboard preview."),
                 Output = "An answer with the figures, the rows counted and the Excel formula; the workbook changes only when you press Insert or Create.",
                 Checks = L("Numbers are always calculated from your data, not by the model.", "Nothing is sent outside this computer.")
             },
@@ -313,6 +315,20 @@ namespace ExcelAI.UI.Help
                           "Click Compare, review the lines, then Create budget vs actual sheet."),
                 Output = "Summary, variance table with chart, month-wise totals and a month-by-line table.",
                 Checks = L("'No budget' lines are often a name written differently in the two sheets.")
+            },
+            new Sop
+            {
+                Id = "forecast", Module = "Analyze", Title = "Forecast", Ribbon = "Excel AI > Forecast", Page = Page.Forecast,
+                Purpose = "Forecast a value (sales, collections, expenses, quantity) for the coming periods from its history, in total or per center / product, with a low-high range.",
+                Before = L("A sheet with a date column and a value column: one row per transaction or one row per month.", "At least 4 periods of history; 2 full years for a seasonal pattern."),
+                Steps = L("Click Excel AI > Forecast (or ask the chat, e.g. \"forecast sales for the next 6 months\").",
+                          "Choose the sheet; check the suggested Date and Value columns. Optionally choose Per (e.g. Center) for one forecast per center.",
+                          "Choose whether the values are added up (sales, expenses) or averaged (prices, rates) per period.",
+                          "Enter the periods ahead and the period (Auto picks months for most data). Keep Method on Auto.",
+                          "Click Forecast; read the method used, its accuracy, the chart and the table.",
+                          "Click Create forecast sheet."),
+                Output = "A sheet with the summary, the methods compared, history and forecast with low / high and a chart, and per-group tables.",
+                Checks = L("Accuracy is measured on the last part of your own history that the methods did not see.", "An incomplete last month is left out (the result says so); untick the option to keep it.", "A one-off spike or a change of business pattern is not predicted; read the range, not just the forecast.")
             },
             new Sop
             {

@@ -78,6 +78,20 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <DockPanel Margin="0,4,0,0" Visibility="{Binding HasSuggestions, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Ask next:" Style="{StaticResource Text.Muted}" FontSize="11" VerticalAlignment="Top" Margin="0,1,6,0" />
+                                <ItemsControl ItemsSource="{Binding Suggestions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding}" Style="{StaticResource Button.Link}" FontWeight="Normal" FontSize="11" Margin="0,0,10,2"
+                                                    Command="{Binding DataContext.ExampleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
                             <TextBlock Text="{Binding Caption}" Style="{StaticResource Text.Muted}" FontSize="10" Margin="0,4,0,0"
                                        Visibility="{Binding Caption, Converter={StaticResource EmptyToCollapsed}}" />
                         </StackPanel>

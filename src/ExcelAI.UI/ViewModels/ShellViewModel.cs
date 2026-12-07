@@ -11,7 +11,7 @@ using ExcelAI.UI.Infrastructure;
 
 namespace ExcelAI.UI.ViewModels
 {
-    public enum Page { Home, Data, Chat, Formulas, PivotTables, Reports, Dashboard, Clean, Reconcile, Split, Aging, Extract, Budget, Filter, Format, Payroll, Email, Pdf, Lookup, Compare, Stock, Audit, Automate, Sop, Settings }
+    public enum Page { Home, Data, Chat, Formulas, PivotTables, Reports, Dashboard, Clean, Reconcile, Split, Aging, Extract, Budget, Forecast, Filter, Format, Payroll, Email, Pdf, Lookup, Compare, Stock, Audit, Automate, Sop, Settings }
 
     public enum BannerKind { Info, Success, Warning, Error }
 
@@ -46,6 +46,7 @@ namespace ExcelAI.UI.ViewModels
             Aging = new AgingViewModel(this);
             Extract = new ExtractViewModel(this);
             Budget = new BudgetViewModel(this);
+            Forecast = new ForecastViewModel(this);
             Filter = new FilterViewModel(this);
             Format = new FormatSheetsViewModel(this);
             Payroll = new PayrollViewModel(this);
@@ -116,6 +117,7 @@ namespace ExcelAI.UI.ViewModels
         public AgingViewModel Aging { get; }
         public ExtractViewModel Extract { get; }
         public BudgetViewModel Budget { get; }
+        public ForecastViewModel Forecast { get; }
         public FilterViewModel Filter { get; }
         public FormatSheetsViewModel Format { get; }
         public PayrollViewModel Payroll { get; }
@@ -152,6 +154,7 @@ namespace ExcelAI.UI.ViewModels
                     if (value == Page.Aging) Aging.LoadSheets();
                     if (value == Page.Extract) Extract.LoadSheets();
                     if (value == Page.Budget) Budget.LoadSheets();
+                    if (value == Page.Forecast) Forecast.LoadSheets();
                     if (value == Page.Filter) Filter.LoadSheets();
                     if (value == Page.Format) Format.LoadSheets();
                     if (value == Page.Payroll) Payroll.LoadSheets();
@@ -178,6 +181,7 @@ namespace ExcelAI.UI.ViewModels
             Page.Aging => Aging,
             Page.Extract => Extract,
             Page.Budget => Budget,
+            Page.Forecast => Forecast,
             Page.Filter => Filter,
             Page.Format => Format,
             Page.Payroll => Payroll,
@@ -207,6 +211,7 @@ namespace ExcelAI.UI.ViewModels
             Page.Aging => "Aging analysis",
             Page.Extract => "Text extraction",
             Page.Budget => "Budget vs actual",
+            Page.Forecast => "Forecast",
             Page.Filter => "Filter records",
             Page.Format => "Format many sheets",
             Page.Payroll => "Payroll",

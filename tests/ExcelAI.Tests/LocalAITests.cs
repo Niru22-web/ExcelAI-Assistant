@@ -62,6 +62,14 @@ namespace ExcelAI.Tests
             var ex = Rules("Explain this formula =SUMIFS(F:F,C:C,\"Pune\")");
             Assert.Equal(ActionType.ExplainFormula, ex.Type);
             Assert.Equal("=SUMIFS(F:F,C:C,\"Pune\")", ex.Formula);
+            const string let = "=LET(ids,UNIQUE(FILTER(Table4[master_id],Table4[trans_type]=\"Void\")),FILTER(ids,COUNTIFS(Table4[master_id],ids,Table4[trans_type],\"REFUND\")>0,\"\"))";
+            Assert.Equal(let, Rules(let + "  explain this formula").Formula);
+            Assert.Equal(let, Rules("Explain " + let + " please?").Formula);
+            Assert.Equal(let, Rules(let).Formula);
+            Assert.Equal(ActionType.ExplainFormula, Rules(let).Type);
+            Assert.Equal("=A1 + B1", RuleBasedIntentEngine.ExtractFormula("what does =A1 + B1 do"));
+            // A formula with a real error is kept whole so the error is reported, not hidden.
+            Assert.Equal("=SUM(A1,", RuleBasedIntentEngine.ExtractFormula("explain =SUM(A1,"));
             Assert.Equal(ActionType.CleanData, Rules("clean the data").Type);
             Assert.Equal(ActionType.CreatePivot, Rules("make a pivot of amount by department").Type);
         }

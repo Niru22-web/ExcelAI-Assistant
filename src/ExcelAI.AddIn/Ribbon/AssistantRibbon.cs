@@ -33,6 +33,7 @@ namespace ExcelAI.AddIn.Ribbon
             ["btnAging"] = '\uE823', // Recent (clock)
             ["btnExtract"] = '\uE8D2', // Font / text
             ["btnBudget"] = '\uE9D2', // Area chart
+            ["btnForecast"] = '\uE9D9', // Chart / trend
             ["btnFilter"] = '\uE71C', // Filter
             ["btnFormat"] = '\uE790', // Color
             ["btnPayroll"] = '\uE8C7', // Payment card

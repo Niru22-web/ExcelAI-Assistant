@@ -14,6 +14,13 @@ namespace ExcelAI.LocalAI
         public int Rows { get; set; }
     }
 
+    public sealed class PeriodRow
+    {
+        public DateTime Start { get; set; }
+        public double Value { get; set; }
+        public int Rows { get; set; }
+    }
+
     public sealed class IdMatch
     {
         public string Id { get; set; }
@@ -106,6 +113,35 @@ namespace ExcelAI.LocalAI
                 .Select(g => new GroupRow { Label = Label(col[g.First()], groupBy), Value = Aggregate(measure, agg, g.ToList()), Rows = g.Count() })
                 .OrderByDescending(g => g.Value).ToList();
         }
+
+        /// <summary>
+        /// The measure per day / week / month / quarter / year of a date column, from the first to the last period with
+        /// data. For sums and counts a period without rows is 0; for average / min / max it is left out.
+        /// </summary>
+        public List<PeriodRow> PeriodTotals(ColumnProfile date, ColumnProfile measure, Aggregation agg, IReadOnlyCollection<Condition> conditions, ForecastPeriod period)
+        {
+            var col = _data.Columns[date.Index];
+            var byPeriod = Filter(conditions).Select(r => (r, d: Date(col[r])))
+                .Where(x => x.d.HasValue && x.d.Value >= 1 && x.d.Value < 2958466)
+                .GroupBy(x => PeriodMath.Start(DateTime.FromOADate(x.d.Value), period))
+                .ToDictionary(g => g.Key, g => g.Select(x => x.r).ToList());
+            var result = new List<PeriodRow>();
+            if (byPeriod.Count == 0) return result;
+            bool fill = agg == Aggregation.Sum || agg == Aggregation.Count;
+            for (var p = byPeriod.Keys.Min(); p <= byPeriod.Keys.Max(); p = PeriodMath.Next(p, period))
+            {
+                if (byPeriod.TryGetValue(p, out var rows)) result.Add(new PeriodRow { Start = p, Value = Aggregate(measure, agg, rows), Rows = rows.Count });
+                else if (fill) result.Add(new PeriodRow { Start = p });
+            }
+            return result;
+        }
+
+        /// <summary>Conditions that keep the rows dated inside a period.</summary>
+        public static List<Condition> Window(ColumnProfile date, PeriodRange range) => new List<Condition>
+        {
+            new Condition { Column = date, Operator = ConditionOperator.DateFrom, Value = range.From },
+            new Condition { Column = date, Operator = ConditionOperator.DateBefore, Value = range.To }
+        };
 
         public List<GroupRow> Duplicates(ColumnProfile column)
         {

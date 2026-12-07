@@ -1,0 +1,190 @@
+<UserControl x:Class="ExcelAI.UI.Views.ForecastView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ExcelAI.UI;component/Themes/Templates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                <Setter Property="Margin" Value="0,10,0,4" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Forecast" Style="{StaticResource Text.H2}" />
+                <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                           Text="Forecasts a value (sales, collections, expenses, quantity...) for the coming months, weeks or quarters from its history. Several methods are tested on the last part of the history and the most accurate is used, with a low-high range. Runs on this computer; the sheet is only read." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Sheet" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
+                    <DockPanel Grid.Column="1">
+                        <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Button.Link}" Command="{Binding LoadSheetsCommand}" Margin="8,0,0,0" />
+                        <ComboBox ItemsSource="{Binding Sheets}" SelectedItem="{Binding Sheet}" ToolTip="The sheet with the history: one row per transaction, or one row per month" />
+                    </DockPanel>
+                </Grid>
+                <TextBlock Text="{Binding LoadedText}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding LoadedText, Converter={StaticResource EmptyToCollapsed}}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasTable, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="What to forecast" Style="{StaticResource Text.H2}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Date" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding DateColumn}" ToolTip="Dates (or months) of the history" />
+                    <TextBlock Grid.Row="2" Text="Value" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding ValueColumn}" ToolTip="The amount or quantity to forecast" />
+                    <TextBlock Grid.Row="4" Text="Per (optional)" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding OptionalColumns}" SelectedItem="{Binding GroupColumn}" ToolTip="One forecast per center, product, department... plus the total" />
+                </Grid>
+
+                <TextBlock Text="The values are" Style="{StaticResource Group}" />
+                <StackPanel>
+                    <RadioButton IsChecked="{Binding IsSum}" Margin="0,1">
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Added up per period" FontWeight="SemiBold" /><Run Text=" - sales, collections, expenses, counts" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                    </RadioButton>
+                    <RadioButton IsChecked="{Binding IsAverage}" Margin="0,1">
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Text.Base}"><Run Text="Averaged per period" FontWeight="SemiBold" /><Run Text=" - prices, rates, balances" Foreground="{StaticResource Brush.TextMuted}" /></TextBlock>
+                    </RadioButton>
+                </StackPanel>
+
+                <TextBlock Text="Forecast" Style="{StaticResource Group}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="70" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Periods ahead" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" />
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" Margin="6,0,0,0"
+                              ToolTip="Auto: months for most data; quarters, years, weeks or days when that fits the dates better" />
+                    <TextBlock Grid.Row="2" Text="Method" Style="{StaticResource Text.Base}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Models}" SelectedItem="{Binding Model}"
+                              ToolTip="Auto tries every method the history is long enough for and uses the most accurate" />
+                </Grid>
+                <CheckBox IsChecked="{Binding SkipPartial}" Margin="0,8,0,0">
+                    <TextBlock Text="Leave out the last period when it is not complete yet (e.g. a month with data up to the 7th)" Style="{StaticResource Text.Base}" TextWrapping="Wrap" />
+                </CheckBox>
+                <Button Content="Forecast" Style="{StaticResource Button.Primary}" Command="{Binding PreviewCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" BorderBrush="{StaticResource Brush.Accent}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="Result" Style="{StaticResource Text.H2}" />
+                <DockPanel Margin="0,0,0,6" Visibility="{Binding HasGroups, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Show" Style="{StaticResource Text.Base}" VerticalAlignment="Center" Width="50" />
+                    <ComboBox ItemsSource="{Binding SeriesNames}" SelectedItem="{Binding Series}" />
+                </DockPanel>
+                <TextBlock Text="{Binding ResultText}" Style="{StaticResource Text.Base}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Column="0" Margin="0,0,4,0">
+                        <TextBlock Text="{Binding ChartMax}" Style="{StaticResource Text.Muted}" FontSize="9.5" VerticalAlignment="Top" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding ChartMin}" Style="{StaticResource Text.Muted}" FontSize="9.5" VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Border Grid.Column="1" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1,0,0,1" Height="124">
+                        <Viewbox Stretch="Fill">
+                            <Canvas Width="320" Height="120" ClipToBounds="True">
+                                <Polygon Points="{Binding BandPoints}" Fill="#2A107C41" />
+                                <Polyline Points="{Binding HistoryPoints}" Stroke="#7F7F7F" StrokeThickness="1.6" StrokeLineJoin="Round" />
+                                <Polyline Points="{Binding ForecastPoints}" Stroke="#107C41" StrokeThickness="2.2" StrokeDashArray="3 1.5" StrokeLineJoin="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Border>
+                    <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,2,0,0">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ChartLast}" Style="{StaticResource Text.Muted}" FontSize="9.5" />
+                        <TextBlock Text="{Binding ChartFirst}" Style="{StaticResource Text.Muted}" FontSize="9.5" />
+                    </DockPanel>
+                </Grid>
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="Grey: history. Green dashes: forecast. Shaded: the low-high range (about 80% of outcomes are expected inside it)." />
+
+                <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="300"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}" FontSize="11">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFuture}" Value="True">
+                                    <Setter Property="Background" Value="#EEF6EA" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Period" Binding="{Binding Period}" Width="*" />
+                        <DataGridTextColumn Header="Actual" Binding="{Binding Actual}" Width="Auto" />
+                        <DataGridTextColumn Header="Forecast" Binding="{Binding Forecast}" Width="Auto" />
+                        <DataGridTextColumn Header="Low" Binding="{Binding Low}" Width="Auto" />
+                        <DataGridTextColumn Header="High" Binding="{Binding High}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Methods compared" Style="{StaticResource Group}" />
+                <DataGrid ItemsSource="{Binding Methods}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" MaxHeight="200"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" BorderBrush="{StaticResource Brush.Border}" FontSize="11">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Chosen}" Value="True">
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Accent}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="*" />
+                        <DataGridTextColumn Header="Accuracy" Binding="{Binding Accuracy}" Width="Auto" />
+                        <DataGridTextColumn Header="" Binding="{Binding Result}" Width="Auto" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,6,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource Bg.Notice}" CornerRadius="6" Padding="8,5" Margin="0,0,0,5">
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Base}" Foreground="{StaticResource Brush.Notice}" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Create forecast sheet" Style="{StaticResource Button.Primary}" HorizontalAlignment="Stretch" Command="{Binding CreateCommand}" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

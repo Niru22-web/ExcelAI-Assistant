@@ -86,6 +86,8 @@ namespace ExcelAI.LocalAI
         public ExcelCapabilities Capabilities { get; set; } = ExcelCapabilities.ForLevel(ExcelVersionLevel.Excel2016);
         /// <summary>Recent turns (user text, assistant summary) for follow-up questions.</summary>
         public List<KeyValuePair<string, string>> History { get; } = new List<KeyValuePair<string, string>>();
+        /// <summary>The last request that was answered, for follow-ups such as "now only for Pune" or "same by month".</summary>
+        public AssistantAction Previous { get; set; }
     }
 
     public interface IIntentEngine
@@ -104,17 +106,38 @@ namespace ExcelAI.LocalAI
 
         public Task<AssistantAction> InterpretAsync(string text, IntentContext context, CancellationToken ct) => Task.FromResult(Interpret(text, context));
 
+        /// <summary>
+        /// The formula inside a chat message such as "=SUM(A:A) explain this formula": text from the first "=",
+        /// with trailing plain words (explain, this, formula, please...) removed when the whole text does not parse.
+        /// Only whole words of letters are removed, so a formula with a real error is never shortened into a different one.
+        /// </summary>
+        public static string ExtractFormula(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            int eq = text.IndexOf('=');
+            if (eq < 0) return null;
+            string full = text.Substring(eq).Trim();
+            string candidate = full;
+            while (true)
+            {
+                try { FormulaParser.Parse(candidate); return candidate; }
+                catch (Exception) { }
+                var m = Regex.Match(candidate, @"\s+[A-Za-z]+[?.!,:;]*\s*$");
+                if (!m.Success || m.Index == 0) return full;
+                candidate = candidate.Substring(0, m.Index).TrimEnd();
+            }
+        }
+
         public AssistantAction Interpret(string text, IntentContext context)
         {
             var t = " " + (text ?? string.Empty).ToLowerInvariant().Trim() + " ";
             var p = context?.Profile;
             AssistantAction A(ActionType type) => new AssistantAction { Action = type.ToString(), Request = text };
 
-            if (Regex.IsMatch(t, @"\bexplain\b|\bwhat does\b.*\bformula\b|\bhow does\b.*\bformula\b"))
+            if (Regex.IsMatch(t, @"\bexplain\b|\bwhat does\b.*\bformula\b|\bhow does\b.*\bformula\b") || (text ?? string.Empty).TrimStart().StartsWith("="))
             {
                 var a = A(ActionType.ExplainFormula);
-                int eq = text.IndexOf('=');
-                if (eq >= 0) a.Formula = text.Substring(eq).Trim();
+                a.Formula = ExtractFormula(text);
                 return a;
             }
             if (Regex.IsMatch(t, @"\b(analy[sz]e|profile|overview|insights?)\b") && !Regex.IsMatch(t, @"\b(report|dashboard|pivot)\b")) return A(ActionType.Analyze);
@@ -126,6 +149,10 @@ namespace ExcelAI.LocalAI
             if (Regex.IsMatch(t, @"\b(report|mis)\b"))
                 return new AssistantAction { Action = "CreateReport", Report = text, Column = mentions.FirstOrDefault(c => c.Role == ColumnRole.Category)?.Name, Measure = mentions.FirstOrDefault(c => c.Role == ColumnRole.Measure)?.Name };
             if (Regex.IsMatch(t, @"\b(clean|trim|tidy|standardi[sz]e|fix (the )?data)\b")) return A(ActionType.CleanData);
+
+            // Forecast, trend / growth, comparing periods, "which X has the highest Y" and follow-ups.
+            var timeAction = ChatRules.Interpret(text, context, _generator);
+            if (timeAction != null) return timeAction;
 
             // "transactions where Void and Refund both exist"
             var both = BothValues(t, p);
@@ -163,7 +190,9 @@ namespace ExcelAI.LocalAI
                     action.Action = "GenerateFormula"; break;
                 case FormulaIntent.Top:
                 case FormulaIntent.Bottom:
-                    action.Action = req.GroupBy != null ? "Summarize" : "GenerateFormula"; break;
+                    action.Action = req.GroupBy != null ? "Summarize" : "GenerateFormula";
+                    if (req.Intent == FormulaIntent.Bottom) action.Order = "asc";
+                    break;
                 default:
                     action.Action = req.GroupBy != null ? (pivot ? "CreatePivot" : "Summarize") : "Calculate"; break;
             }
@@ -184,7 +213,7 @@ namespace ExcelAI.LocalAI
             return new ActionCondition { Column = c.Column.Name, Op = op, Value = v };
         }
 
-        private static List<ColumnProfile> MentionedColumns(string t, DatasetProfile p) =>
+        internal static List<ColumnProfile> MentionedColumns(string t, DatasetProfile p) =>
             p.Columns.Where(c => !string.IsNullOrWhiteSpace(c.Name))
                 .Select(c => new { c, i = Regex.Match(t, @"(?<![a-z0-9])" + Regex.Escape(TextUtil.Normalize(c.Name)) + @"s?(?![a-z0-9])") })
                 .Where(x => x.i.Success).OrderBy(x => x.i.Index).Select(x => x.c).ToList();
@@ -264,6 +293,8 @@ namespace ExcelAI.LocalAI
                     ["column"] = Str(), ["measure"] = Str(), ["aggregation"] = Str(), ["group_by"] = Str(), ["second_column"] = Str(),
                     ["date"] = Str(), ["report"] = Str(), ["formula"] = Str(), ["request"] = Str(), ["message"] = Str(),
                     ["top_n"] = new Dictionary<string, object> { ["type"] = new[] { "integer", "null" } },
+                    ["period"] = Str(), ["order"] = Str(),
+                    ["horizon"] = new Dictionary<string, object> { ["type"] = new[] { "integer", "null" } },
                     ["values"] = new Dictionary<string, object> { ["type"] = "array", ["items"] = new Dictionary<string, object> { ["type"] = "string" } },
                     ["conditions"] = new Dictionary<string, object>
                     {
@@ -292,7 +323,10 @@ namespace ExcelAI.LocalAI
             sb.AppendLine("Never calculate numbers yourself and never invent column names; the application computes results.");
             sb.AppendLine("Actions:");
             sb.AppendLine("- Calculate: one number (aggregation sum|count|average|min|max of measure, with optional conditions).");
-            sb.AppendLine("- Summarize: a value per group (group_by, measure, aggregation, conditions, top_n). Use for 'X-wise Y' or 'Y by X'.");
+            sb.AppendLine("- Summarize: a value per group (group_by, measure, aggregation, conditions, top_n, order). Use for 'X-wise Y' or 'Y by X'. 'Which X has the highest Y' = Summarize with top_n 5; lowest / bottom = order asc.");
+            sb.AppendLine("- Trend: measure per period over time (date, measure, aggregation, period = day|week|month|quarter|year, optional group_by). Use for growth, month-on-month, monthly, year-on-year.");
+            sb.AppendLine("- ComparePeriods: measure in two or more periods (values = periods such as 2025, 2025-03, 2025-Q1, FY2025; optional group_by). Use for 'this month vs last month', '2024 vs 2025'.");
+            sb.AppendLine("- Forecast: future values (date, measure, horizon = number of periods ahead, period = auto|day|week|month|quarter|year, optional group_by). 'next year' = horizon 12 with period month.");
             sb.AppendLine("- FilterRows: rows matching conditions.");
             sb.AppendLine("- FindDuplicates: repeated values in column.");
             sb.AppendLine("- FindIdsWithValues: ids (column) that have ALL of values in second_column, e.g. both Void and Refund.");
@@ -306,6 +340,8 @@ namespace ExcelAI.LocalAI
             else
             {
                 sb.AppendLine($"Dataset: {p.RowCount} rows. Columns (name | type | role | example values):");
+                var dc = ChatRules.DateColumn(p);
+                if (dc != null) sb.AppendLine($"The newest date in {dc.Name} is {dc.Dates.Max:yyyy-MM-dd}; 'this month' / 'last year' are relative to it.");
                 foreach (var c in p.Columns.Where(c => !string.IsNullOrWhiteSpace(c.Name)))
                 {
                     string examples = c.Role == ColumnRole.Category || c.Role == ColumnRole.Flag ? string.Join(", ", c.TopValues.Take(8).Select(v => v.Value))
@@ -343,6 +379,9 @@ namespace ExcelAI.LocalAI
                 Report = S("report"), Formula = S("formula"), Request = S("request"), Message = S("message")
             };
             if (int.TryParse(S("top_n", "topN"), out int n)) a.TopN = n;
+            if (int.TryParse(S("horizon"), out int h)) a.Horizon = h;
+            a.Period = S("period");
+            a.Order = S("order");
             if (O("values") is System.Collections.ArrayList vals) a.Values.AddRange(vals.Cast<object>().Where(v => v != null).Select(v => Convert.ToString(v, CultureInfo.InvariantCulture)));
             if (O("conditions") is System.Collections.ArrayList conds)
                 foreach (var c in conds.OfType<Dictionary<string, object>>())
@@ -446,6 +485,8 @@ namespace ExcelAI.LocalAI
         public ValidatedAction Action { get; set; }
         public List<string> Errors { get; } = new List<string>();
         public string Source { get; set; }
+        /// <summary>The instruction before validation; kept so the next question can be a follow-up to it.</summary>
+        public AssistantAction Raw { get; set; }
         /// <summary>Set when the local model could not be used and the rules answered instead.</summary>
         public string FallbackReason { get; set; }
     }
@@ -481,6 +522,7 @@ namespace ExcelAI.LocalAI
                     if (valid != null)
                     {
                         outcome.Action = valid;
+                        outcome.Raw = action;
                         outcome.Source = engine.Name;
                         return outcome;
                     }
@@ -500,7 +542,7 @@ namespace ExcelAI.LocalAI
             var ruleAction = _rules.Interpret(text, context);
             var (ok, ruleErrors) = ActionValidator.Validate(ruleAction, context.Profile);
             outcome.Source = _rules.Name;
-            if (ok != null) outcome.Action = ok;
+            if (ok != null) { outcome.Action = ok; outcome.Raw = ruleAction; }
             else outcome.Errors.AddRange(ruleErrors);
             return outcome;
         }

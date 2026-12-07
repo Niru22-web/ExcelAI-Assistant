@@ -456,6 +456,12 @@ namespace ExcelAI.AddIn.Interop
             return new BudgetWriter(_app, _log).Write(wb, result);
         }
 
+        public OperationResult WriteForecast(ForecastResult result)
+        {
+            var wb = _app.ActiveWorkbook ?? throw new UserFacingException("Open a workbook first.");
+            return new ForecastWriter(_app, _log).Write(wb, result);
+        }
+
         public OperationResult WriteFilter(FilterResult result)
         {
             var wb = _app.ActiveWorkbook ?? throw new UserFacingException("Open a workbook first.");

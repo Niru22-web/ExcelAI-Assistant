@@ -673,6 +673,29 @@ try {
     Check 'Budget: source sheets unchanged' ($ex.UsedRange.Rows.Count -eq 12 -and $bg.UsedRange.Rows.Count -eq 5 -and $ex.Range('D6').Value2 -eq '45,000')
     $wb11.Close($false)
 
+    # ---- Forecast ------------------------------------------------------------------------------------------------
+    $wbF = $excel.Workbooks.Add()
+    $fs = $wbF.Worksheets.Item(1); $fs.Name = 'Sales History'
+    $fs.Range('A1:C1').Value2 = [object[]]@('Bill Date', 'Center', 'Amount')
+    $row = 2
+    for ($i = 0; $i -lt 12; $i++) {
+        $d = ([datetime]'2025-01-15').AddMonths($i).ToOADate()
+        $fs.Cells($row, 1).Value2 = $d; $fs.Cells($row, 2).Value2 = 'Pune'; $fs.Cells($row, 3).Value2 = 1000 + 100 * $i; $row++
+        $fs.Cells($row, 1).Value2 = $d; $fs.Cells($row, 2).Value2 = 'Mumbai'; $fs.Cells($row, 3).Value2 = 2000 + 50 * $i; $row++
+    }
+    $fs.Range("A2:A$($row - 1)").NumberFormat = 'dd-mm-yyyy'
+    $fc = J $api.Forecast('Sales History', 'date=Bill Date;value=Amount;horizon=3;write=0')
+    Check 'Forecast: straight line continued (monthly, 3 ahead)' ($fc.period -eq 'Month' -and $fc.history -eq 12 -and @($fc.forecast).Count -eq 3 -and [math]::Abs([double]$fc.forecast[0] - 4800) -lt 5 -and [double]$fc.low[0] -le [double]$fc.forecast[0] -and [double]$fc.high[0] -ge [double]$fc.forecast[0]) "period=$($fc.period) model=$($fc.model) forecast=$(@($fc.forecast) -join ',') $($fc.error)"
+    $fg = J $api.Forecast('Sales History', 'date=Bill Date;value=Amount;group=Center;horizon=6')
+    $pune = @($fg.series) | Where-Object { $_ -like 'Pune|*' }
+    Check 'Forecast: per center with total' ($fg.ok -and @($fg.series).Count -eq 3 -and $null -ne $pune -and [math]::Abs([double]$pune.Split('|')[2] - (2200 + 2300 + 2400 + 2500 + 2600 + 2700)) -lt 30) "series=$(@($fg.series) -join '; ') $($fg.error)"
+    if ($fg.ok) {
+        $fsh = $wbF.Worksheets.Item($fg.sheet)
+        Check 'Forecast: sheet with summary, methods, chart and group table' ($fsh.ChartObjects().Count -ge 1 -and $fsh.ListObjects.Count -ge 1 -and $null -ne $fsh.UsedRange.Find('Methods compared*') -and $fg.sheet -like 'Forecast*') "sheet=$($fg.sheet) charts=$($fsh.ChartObjects().Count) tables=$($fsh.ListObjects.Count)"
+    }
+    Check 'Forecast: source sheet unchanged' ($fs.UsedRange.Rows.Count -eq 25 -and $fs.Range('C2').Value2 -eq 1000)
+    $wbF.Close($false)
+
     # ---- Filter records (multi-condition) ------------------------------------------------------------------------
     $wb12 = $excel.Workbooks.Add()
     $fb = $wb12.Worksheets.Item(1); $fb.Name = 'Bills'
